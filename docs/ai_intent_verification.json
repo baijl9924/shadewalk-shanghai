@@ -1,0 +1,275 @@
+{
+  "generatedAt": "2026-12-06T05:56:18.734Z",
+  "suite": "bilingual_ai_intent_compiler_offline_12",
+  "totalCases": 12,
+  "passedCases": 12,
+  "failedCases": 0,
+  "accuracyPct": 100,
+  "maxLatencyMs": 1,
+  "cases": [
+    {
+      "id": "ZH01_parents_summer_avoid_nanjing",
+      "lang": "zh",
+      "prompt": "下午两点半带怕热的父母从外滩陈毅广场去福州路古籍书店，避开南京东路人海，别多走超过5分钟",
+      "engine": "offline-semantic",
+      "latencyMs": 1,
+      "parsed": {
+        "mode": "shade",
+        "dateStr": "2026-07-15",
+        "minutesOfDay": 870,
+        "originPoiId": "bund_chenyi",
+        "destPoiId": "fuzhou_guji",
+        "weights": {
+          "light": 2.9,
+          "crowd": 2.7,
+          "charm": 1.55,
+          "maxDetourPct": 25
+        }
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "ZH02_winter_golden_rockbund",
+      "lang": "zh",
+      "prompt": "冬日下午一点半从南京东路地铁口去圆明园路外滩源，追着暖阳斜照拍红砖建筑",
+      "engine": "offline-semantic",
+      "latencyMs": 1,
+      "parsed": {
+        "mode": "sunlit",
+        "dateStr": "2026-12-15",
+        "minutesOfDay": 810,
+        "originPoiId": "nanjing_east_metro",
+        "destPoiId": "rockbund_lyceum",
+        "weights": {
+          "light": 2,
+          "crowd": 1.9,
+          "charm": 1.55,
+          "maxDetourPct": 28
+        }
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "ZH03_waibaidu_coffee_lanes",
+      "lang": "zh",
+      "prompt": "下午两点从外白渡桥出发去广东路老洋行咖啡，避开网红人潮想看历史小巷",
+      "engine": "offline-semantic",
+      "latencyMs": 1,
+      "parsed": {
+        "mode": "shade",
+        "dateStr": "2026-07-15",
+        "minutesOfDay": 840,
+        "originPoiId": "waibaidu_bridge",
+        "destPoiId": "guangdong_roastery",
+        "weights": {
+          "light": 2,
+          "crowd": 2.7,
+          "charm": 1.55,
+          "maxDetourPct": 28
+        }
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "ZH04_morning_cool_hankou",
+      "lang": "zh",
+      "prompt": "早上九点从外滩去汉口路申报馆，想要树荫阴凉且安静",
+      "engine": "offline-semantic",
+      "latencyMs": 1,
+      "parsed": {
+        "mode": "shade",
+        "dateStr": "2026-07-15",
+        "minutesOfDay": 540,
+        "originPoiId": "bund_chenyi",
+        "destPoiId": "hankou_shunpao",
+        "weights": {
+          "light": 2,
+          "crowd": 2.7,
+          "charm": 1.1,
+          "maxDetourPct": 28
+        }
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "ZH05_avoid_trap_not_dest",
+      "lang": "zh",
+      "prompt": "去福州路书店，避开南京东路和外滩陈毅广场，越凉快越好",
+      "engine": "offline-semantic",
+      "latencyMs": 1,
+      "parsed": {
+        "mode": "shade",
+        "dateStr": "2026-07-15",
+        "minutesOfDay": 870,
+        "originPoiId": null,
+        "destPoiId": "fuzhou_guji",
+        "weights": {
+          "light": 2,
+          "crowd": 1.9,
+          "charm": 1.55,
+          "maxDetourPct": 28
+        }
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "ZH06_short_detour_elderly",
+      "lang": "zh",
+      "prompt": "带老人中午12:30散步不想晒，最多多走3分钟",
+      "engine": "offline-semantic",
+      "latencyMs": 1,
+      "parsed": {
+        "mode": "shade",
+        "dateStr": "2026-07-15",
+        "minutesOfDay": 750,
+        "originPoiId": null,
+        "destPoiId": null,
+        "weights": {
+          "light": 2.9,
+          "crowd": 2.3,
+          "charm": 1.1,
+          "maxDetourPct": 15
+        }
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "EN01_inbound_parents_avoid_nanjing",
+      "lang": "en",
+      "prompt": "Afternoon walk at 14:30 with parents from Bund to Fuzhou bookstore, avoid Nanjing Road crowds, want quiet old architecture",
+      "engine": "offline-semantic",
+      "latencyMs": 1,
+      "parsed": {
+        "mode": "shade",
+        "dateStr": "2026-12-15",
+        "minutesOfDay": 870,
+        "originPoiId": "bund_chenyi",
+        "destPoiId": "fuzhou_guji",
+        "weights": {
+          "light": 2.9,
+          "crowd": 2.7,
+          "charm": 1.55,
+          "maxDetourPct": 22
+        }
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "EN02_winter_sunlit_photo",
+      "lang": "en",
+      "prompt": "Winter 1:30 PM sunlit walk from East Nanjing Metro to Rockbund for Art Deco photos away from tourist traps",
+      "engine": "offline-semantic",
+      "latencyMs": 1,
+      "parsed": {
+        "mode": "sunlit",
+        "dateStr": "2026-12-15",
+        "minutesOfDay": 810,
+        "originPoiId": "nanjing_east_metro",
+        "destPoiId": "rockbund_lyceum",
+        "weights": {
+          "light": 2,
+          "crowd": 2.7,
+          "charm": 1.55,
+          "maxDetourPct": 28
+        }
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "EN03_morning_shaded_coffee",
+      "lang": "en",
+      "prompt": "9am cool shaded walk from Waibaidu Bridge to Guangdong coffee corner, quiet heritage lanes",
+      "engine": "offline-semantic",
+      "latencyMs": 1,
+      "parsed": {
+        "mode": "shade",
+        "dateStr": "2026-07-15",
+        "minutesOfDay": 540,
+        "originPoiId": "waibaidu_bridge",
+        "destPoiId": "guangdong_roastery",
+        "weights": {
+          "light": 2,
+          "crowd": 2.7,
+          "charm": 1.55,
+          "maxDetourPct": 28
+        }
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "EN04_sunset_golden_stroll",
+      "lang": "en",
+      "prompt": "Golden hour warm sun stroll at 15:20 to Rockbund",
+      "engine": "offline-semantic",
+      "latencyMs": 1,
+      "parsed": {
+        "mode": "sunlit",
+        "dateStr": "2026-07-15",
+        "minutesOfDay": 920,
+        "originPoiId": null,
+        "destPoiId": "rockbund_lyceum",
+        "weights": {
+          "light": 2,
+          "crowd": 1.9,
+          "charm": 1.1,
+          "maxDetourPct": 28
+        }
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "EN05_detour_limit_4min",
+      "lang": "en",
+      "prompt": "Very hot summer walk at 15:00 to Fuzhou books, avoid crowds, max 4 min detour",
+      "engine": "offline-semantic",
+      "latencyMs": 1,
+      "parsed": {
+        "mode": "shade",
+        "dateStr": "2026-07-15",
+        "minutesOfDay": 900,
+        "originPoiId": null,
+        "destPoiId": "fuzhou_guji",
+        "weights": {
+          "light": 2.9,
+          "crowd": 2.7,
+          "charm": 1.55,
+          "maxDetourPct": 20
+        }
+      },
+      "passed": true,
+      "failures": []
+    },
+    {
+      "id": "EDGE01_ambiguous_safe_fallback",
+      "lang": "en",
+      "prompt": "just strolling around nicely nearby",
+      "engine": "offline-semantic",
+      "latencyMs": 1,
+      "parsed": {
+        "mode": "shade",
+        "dateStr": "2026-07-15",
+        "minutesOfDay": 870,
+        "originPoiId": null,
+        "destPoiId": null,
+        "weights": {
+          "light": 2,
+          "crowd": 1.9,
+          "charm": 1.1,
+          "maxDetourPct": 28
+        }
+      },
+      "passed": true,
+      "failures": []
+    }
+  ]
+}

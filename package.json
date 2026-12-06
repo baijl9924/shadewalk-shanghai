@@ -1,0 +1,32 @@
+{
+  "name": "shadewalk-shanghai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "《弄影漫游 · ShadeWalk Shanghai》— 反网红 · 太阳物理阴影与历史街巷肌理 AI 穿巷漫游引擎",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "node server/proxy.mjs",
+    "benchmark": "node scripts/benchmark_12h.mjs",
+    "verify:geom": "node scripts/verify_geometry.mjs",
+    "verify:ai": "node scripts/verify_ai_intents.mjs",
+    "pack": "node scripts/pack_submission.mjs"
+  },
+  "dependencies": {
+    "lucide-react": "^0.454.0",
+    "maplibre-gl": "^4.7.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "suncalc": "^1.9.0"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@types/suncalc": "^1.9.0",
+    "@vitejs/plugin-react": "^4.3.3",
+    "playwright-core": "^1.48.2",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10"
+  }
+}
