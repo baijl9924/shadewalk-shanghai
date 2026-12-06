@@ -349,8 +349,8 @@ async function getLiveWeather(forceRefresh = false) {
     cached: false,
     fetchedAt: new Date().toISOString(),
     sources,
-    districtZh: '上海黄浦区 · 外滩源',
-    districtEn: 'Huangpu, Shanghai',
+    districtZh: '上海黄浦区 · 老城厢秘巷',
+    districtEn: 'Old City Huangpu, Shanghai',
     conditionZh,
     conditionEn,
     tempC,
@@ -413,18 +413,18 @@ async function getLiveAmapShops(lon, lat, kind = 'all') {
   }
 
   const [gcjLon, gcjLat] = wgs84ToGcj02(safeLon, safeLat);
-  const kw =
+  const types =
     kind === 'coffee'
-      ? '咖啡|茶馆'
+      ? '050500|050600'
       : kind === 'bookstore'
-        ? '书店|美术馆|文创'
-        : '咖啡|书店|茶馆|美术馆';
+        ? '060400|140100'
+        : '050500|050600|140100';
 
   const url =
     `https://restapi.amap.com/v5/place/around?key=${encodeURIComponent(AMAP_WEB_KEY)}` +
     `&location=${gcjLon.toFixed(6)},${gcjLat.toFixed(6)}` +
-    `&keywords=${encodeURIComponent(kw)}` +
-    `&radius=520&page_size=15&show_fields=business`;
+    `&types=${encodeURIComponent(types)}` +
+    `&radius=950&page_size=20&show_fields=business`;
 
   const data = await fetchJsonWithTimeout(url, {}, 4000);
   if (!data || data.status !== '1' || !Array.isArray(data.pois)) {
@@ -443,7 +443,7 @@ async function getLiveAmapShops(lon, lat, kind = 'all') {
     // Exact GCJ-02 -> WGS84 transform so markers align with OSM buildings
     const [wLon, wLat] = gcj02ToWgs84(pGcjLon, pGcjLat);
     // Keep strictly within or right next to our walkable Old City district bounds
-    if (wLon < 121.4810 || wLon > 121.4995 || wLat < 31.2110 || wLat > 31.2265) continue;
+    if (wLon < 121.4800 || wLon > 121.5005 || wLat < 31.2100 || wLat > 31.2275) continue;
 
     const cleanName = String(p.name).trim();
     if (seenNames.has(cleanName)) continue;
@@ -605,7 +605,7 @@ function offlineParseIntent(promptText, current) {
   }
 
   const interestTags = [];
-  if (/建筑|洋房|外滩|heritage|architecture|art deco/.test(lower)) interestTags.push('architecture');
+  if (/建筑|洋房|老城|九间楼|书隐楼|文庙|教堂|heritage|architecture|alley/.test(lower)) interestTags.push('architecture');
   if (/书|book|福州路/.test(lower)) interestTags.push('bookstore');
   if (/咖啡|喝|cafe|coffee/.test(lower)) interestTags.push('coffee');
   if (/历史|文化|故事|history|culture|museum/.test(lower)) interestTags.push('culture');
