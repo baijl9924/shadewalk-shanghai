@@ -22,6 +22,14 @@ import { ParticleOverlay } from './ParticleOverlay';
 
 export interface MapViewportHandle {
   flyToPoi: (poi: CuratedPoi, streetBearing?: number) => void;
+  setWalkCamera: (
+    lngLat: [number, number],
+    bearingDeg: number,
+    pitch?: number,
+    zoom?: number,
+    durationMs?: number,
+  ) => void;
+  setWalkerPose: (lngLat: [number, number] | null, bearingDeg?: number, isMainStrip?: boolean) => void;
   resetView: () => void;
   triggerRerouteEffect: (pt: [number, number]) => void;
   getCanvasSnapshot: () => string | null;
@@ -81,12 +89,12 @@ function ensureMarkerStylesInjected(): void {
       justify-content: center;
       border: 2.5px solid #F7F9FA;
       color: #F7F9FA;
-      font-family: "PingFang SC", Inter, system-ui, sans-serif;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
       font-size: 12px;
       font-weight: 700;
       letter-spacing: 0.01em;
       box-shadow: 0 3px 10px rgba(19, 29, 40, 0.28);
-      transition: transform 150ms cubic-bezier(0.22, 1.28, 0.36, 1), opacity 150ms ease;
+      transition: transform 150ms cubic-bezier(0.23, 1, 0.32, 1), opacity 150ms ease;
     }
     .sw-pin-root:hover .sw-pin-body,
     .sw-pin-root:focus-visible .sw-pin-body {
@@ -132,7 +140,7 @@ function ensureMarkerStylesInjected(): void {
       color: #131D28;
       box-shadow: 0 2px 8px rgba(19, 29, 40, 0.22);
       transform: rotate(45deg) scale(1);
-      transition: transform 170ms cubic-bezier(0.22, 1.28, 0.36, 1), opacity 170ms ease;
+      transition: transform 170ms cubic-bezier(0.23, 1, 0.32, 1), opacity 170ms ease;
     }
     .sw-poi-root:hover .sw-poi-body,
     .sw-poi-root:focus-visible .sw-poi-body {
@@ -150,7 +158,7 @@ function ensureMarkerStylesInjected(): void {
     .sw-poi-num {
       display: block;
       transform: rotate(-45deg);
-      font-family: Inter, "PingFang SC", system-ui, sans-serif;
+      font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
       font-size: 11px;
       font-weight: 700;
       line-height: 1;
@@ -177,7 +185,7 @@ function ensureMarkerStylesInjected(): void {
       box-shadow: 0 3px 10px rgba(19, 29, 40, 0.16);
       opacity: 0;
       transform: translate(-50%, 4px);
-      transition: transform 160ms cubic-bezier(0.22, 1.28, 0.36, 1), opacity 160ms ease;
+      transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), opacity 160ms ease;
     }
     .sw-poi-root:hover .sw-poi-label,
     .sw-poi-root:focus-visible .sw-poi-label,
@@ -421,6 +429,38 @@ export const MapViewport = React.memo(
       () => ({
         flyToPoi: (poi: CuratedPoi, streetBearing?: number) => {
           flyToPoiInternal(poi, streetBearing);
+        },
+        setWalkCamera: (
+          lngLat: [number, number],
+          bearingDeg: number,
+          pitch = 66,
+          zoom = 17.85,
+          durationMs = 450,
+        ) => {
+          const map = mapRef.current;
+          if (!map) return;
+          const cur = latestRef.current;
+          const instant = isMotionReducedOrOff(cur.motionTier);
+          if (durationMs <= 0 || instant) {
+            map.jumpTo({
+              center: lngLat,
+              bearing: bearingDeg,
+              pitch: cur.is3D ? pitch : 0,
+              zoom,
+            });
+          } else {
+            map.easeTo({
+              center: lngLat,
+              bearing: bearingDeg,
+              pitch: cur.is3D ? pitch : 0,
+              zoom,
+              duration: durationMs,
+              easing: easeOutCubic,
+            });
+          }
+        },
+        setWalkerPose: (lngLat: [number, number] | null, bearingDeg = 0, isMainStrip = false) => {
+          overlayRef.current?.setWalkerPose(lngLat, bearingDeg, isMainStrip);
         },
         resetView: () => {
           const map = mapRef.current;

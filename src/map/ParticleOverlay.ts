@@ -30,6 +30,40 @@ const MAX_SPARKS = 64;
 const MAX_ROUTE_PTS = 1024;
 const MAX_PLACED_LABELS = 24;
 
+// Curated botanical London Plane Tree (法桐) canopies strictly in parks, plazas & wide street curbs
+const PLANE_TREES: ReadonlyArray<[number, number, number]> = [
+  // Huangpu Park waterfront promenade & monument lawn
+  [121.48615, 31.24352, 1.15],
+  [121.48628, 31.24312, 1.05],
+  [121.48652, 31.24378, 1.1],
+  [121.48602, 31.24428, 1.05],
+  [121.48668, 31.24418, 0.95],
+  // Rockbund / Union Church pocket park
+  [121.48448, 31.24408, 1.15],
+  [121.48475, 31.24425, 1.1],
+  [121.48415, 31.24448, 0.95],
+  // Holy Trinity Cathedral courtyard garden (Jiujiang Rd)
+  [121.48195, 31.23855, 1.15],
+  [121.48168, 31.23868, 1.05],
+  [121.48222, 31.23838, 1.0],
+  // Bund southern pocket park
+  [121.48345, 31.23275, 1.1],
+  [121.48382, 31.23278, 1.0],
+];
+
+// Huangpu River shimmer anchor points (WGS84 strictly inside water polygon)
+const RIVER_SHIMMERS: ReadonlyArray<[number, number, number]> = [
+  [121.4882, 31.2435, 0.2],
+  [121.4892, 31.2418, 1.4],
+  [121.4879, 31.2402, 2.7],
+  [121.4895, 31.2386, 0.9],
+  [121.4884, 31.2371, 3.6],
+  [121.4898, 31.2355, 2.1],
+  [121.4889, 31.2338, 4.4],
+  [121.4848, 31.2454, 1.1],
+  [121.4824, 31.2451, 3.3],
+];
+
 const DEFAULT_SOLAR: SolarState = {
   dateStr: '2026-07-15',
   minutesOfDay: 870,
@@ -306,6 +340,13 @@ export class ParticleOverlay {
   // Layer 4: Bilingual Cartographic Micro-Labels
   private readonly labels: CartoLabelAnchor[] = createDefaultLabels();
 
+  // Layer 5: Immersive Street-Level Walker Beacon (zero-GC)
+  private walkerActive = false;
+  private walkerLng = 0;
+  private walkerLat = 0;
+  private walkerBearingDeg = 0;
+  private walkerIsMainStrip = false;
+
   constructor(canvas: HTMLCanvasElement, map: maplibregl.Map) {
     this.canvas = canvas;
     const context = canvas.getContext('2d', { alpha: true });
@@ -482,6 +523,24 @@ export class ParticleOverlay {
   }
 
   /**
+   * Updates the 120Hz street-level walker beacon pose directly without React re-renders.
+   */
+  public setWalkerPose(lngLat: [number, number] | null, bearingDeg = 0, isMainStrip = false): void {
+    if (!lngLat) {
+      this.walkerActive = false;
+    } else {
+      this.walkerActive = true;
+      this.walkerLng = lngLat[0];
+      this.walkerLat = lngLat[1];
+      this.walkerBearingDeg = bearingDeg;
+      this.walkerIsMainStrip = isMainStrip;
+    }
+    if (!this.shouldAnimate()) {
+      this.renderOnce();
+    }
+  }
+
+  /**
    * Game-feel Large tier focus ring: refined Sundial Brass compass ring (700ms) around a focused heritage building.
    */
   public triggerFocusRing(lngLat: [number, number]): void {
@@ -539,10 +598,14 @@ export class ParticleOverlay {
     const ctx = this.ctx;
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
+    const nowSec = performance.now() * 0.001;
+    this.drawRiverShimmer(ctx, nowSec);
+    this.drawPlaneTrees(ctx, nowSec);
     this.drawCartographicLabels(ctx);
+    this.drawWalkerBeacon(ctx, nowSec);
     if (this.shouldAnimate()) {
-      this.drawAtmosphericMotes(ctx, 0, performance.now() * 0.001);
-      this.drawRoutePhotons(ctx, 0, performance.now() * 0.001);
+      this.drawAtmosphericMotes(ctx, 0, nowSec);
+      this.drawRoutePhotons(ctx, 0, nowSec);
       this.drawDiscreteBursts(ctx, 0);
     }
   }
@@ -629,7 +692,9 @@ export class ParticleOverlay {
     ctx.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
     ctx.clearRect(0, 0, this.width, this.height);
 
-    // 1. Subtle architectural street & water micro-labels (underneath photons & event bursts)
+    // 1. Subtle architectural street & water micro-labels + living plane trees + river shimmer
+    this.drawRiverShimmer(ctx, timeSec);
+    this.drawPlaneTrees(ctx, timeSec);
     this.drawCartographicLabels(ctx);
 
     // 2. Solar-azimuth atmospheric motes / canyon breeze streaks
@@ -638,8 +703,9 @@ export class ParticleOverlay {
     // 3. Tapered route flow photons hugging the recommended sidewalk lane
     this.drawRoutePhotons(ctx, dtSec, timeSec);
 
-    // 4. Discrete game-feel intersection ripples, sparks & brass compass focus rings
+    // 4. Discrete game-feel intersection ripples, sparks, brass focus rings & walker beacon
     this.drawDiscreteBursts(ctx, dtMs);
+    this.drawWalkerBeacon(ctx, timeSec);
 
     // 5. Update zero-GC read-only telemetry object for automated verification
     this.frameCount++;
@@ -699,6 +765,109 @@ export class ParticleOverlay {
     const frac = segSpan > 0.0001 ? (clamped - segStart) / segSpan : 0;
     outX[outIdx] = this.routeScreenX[lo] + (this.routeScreenX[hi] - this.routeScreenX[lo]) * frac;
     outY[outIdx] = this.routeScreenY[lo] + (this.routeScreenY[hi] - this.routeScreenY[lo]) * frac;
+  }
+
+  private drawRiverShimmer(ctx: CanvasRenderingContext2D, timeSec: number): void {
+    const zoom = this.map.getZoom();
+    if (zoom < 14.0) return;
+    const scale = Math.min(1.4, Math.max(0.6, (zoom - 13.8) * 0.45));
+    const isGolden = this.mode === 'sunlit' || this.solar.isGoldenHour;
+    const strokeRgb = isGolden ? '255, 240, 206' : '244, 250, 255';
+
+    ctx.lineCap = 'round';
+    for (let i = 0; i < RIVER_SHIMMERS.length; i++) {
+      const sh = RIVER_SHIMMERS[i];
+      const pt = this.projectPoint(sh[0], sh[1]);
+      if (pt.x < -50 || pt.x > this.width + 50 || pt.y < -50 || pt.y > this.height + 50) continue;
+      const phase = timeSec * 1.15 + sh[2];
+      const alpha = 0.24 + 0.22 * Math.sin(phase);
+      const driftX = Math.sin(phase * 0.6) * 5;
+      const halfW = (11 + (i % 3) * 4) * scale;
+      ctx.beginPath();
+      ctx.moveTo(pt.x - halfW + driftX, pt.y);
+      ctx.lineTo(pt.x + halfW + driftX, pt.y);
+      ctx.strokeStyle = `rgba(${strokeRgb}, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+  }
+
+  private drawPlaneTrees(ctx: CanvasRenderingContext2D, timeSec: number): void {
+    const zoom = this.map.getZoom();
+    if (zoom < 14.7) return;
+    const rScale = Math.pow(2, zoom - 16.0) * 4.4;
+    const clampedBase = Math.max(3.0, Math.min(10.5, rScale));
+    const isSunlit = this.mode === 'sunlit';
+
+    const shadowOx = this.solar.isDaylight ? this.solar.sunVecX * (clampedBase * 0.35) : 0;
+    const shadowOy = this.solar.isDaylight ? -this.solar.sunVecY * (clampedBase * 0.35) : 0;
+
+    for (let i = 0; i < PLANE_TREES.length; i++) {
+      const tr = PLANE_TREES[i];
+      const pt = this.projectPoint(tr[0], tr[1]);
+      if (pt.x < -30 || pt.x > this.width + 30 || pt.y < -30 || pt.y > this.height + 30) continue;
+      const sway = Math.sin(timeSec * 1.1 + i * 1.7) * 0.45;
+      const r = clampedBase * tr[2];
+      const cx = pt.x + sway;
+      const cy = pt.y;
+
+      if (this.solar.isDaylight) {
+        ctx.beginPath();
+        ctx.arc(cx + shadowOx, cy + shadowOy, r * 0.95, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(26, 49, 74, 0.16)';
+        ctx.fill();
+      }
+
+      // Organic 3-lobe watercolor botanical cluster (never a plastic sphere)
+      ctx.fillStyle = isSunlit ? 'rgba(128, 148, 92, 0.56)' : 'rgba(92, 134, 102, 0.60)';
+      ctx.beginPath();
+      ctx.arc(cx - r * 0.28, cy + r * 0.12, r * 0.68, 0, Math.PI * 2);
+      ctx.arc(cx + r * 0.3, cy + r * 0.08, r * 0.64, 0, Math.PI * 2);
+      ctx.arc(cx, cy - r * 0.24, r * 0.66, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle sunlit crown edge
+      ctx.beginPath();
+      ctx.arc(cx - r * 0.12, cy - r * 0.2, r * 0.42, 0, Math.PI * 2);
+      ctx.fillStyle = isSunlit ? 'rgba(178, 188, 122, 0.45)' : 'rgba(148, 186, 148, 0.45)';
+      ctx.fill();
+    }
+  }
+
+  private drawWalkerBeacon(ctx: CanvasRenderingContext2D, timeSec: number): void {
+    if (!this.walkerActive) return;
+    const pt = this.projectPoint(this.walkerLng, this.walkerLat);
+    if (pt.x < -60 || pt.x > this.width + 60 || pt.y < -60 || pt.y > this.height + 60) return;
+
+    const bearingRad = ((this.walkerBearingDeg - this.map.getBearing() - 90) * Math.PI) / 180;
+    const isHot = this.walkerIsMainStrip;
+    const rgb = isHot ? '200, 75, 49' : this.mode === 'sunlit' ? '212, 148, 42' : '14, 107, 92';
+    const pulse = 1 + 0.16 * Math.sin(timeSec * 4.2);
+
+    // Directional sight cone
+    ctx.beginPath();
+    ctx.moveTo(pt.x, pt.y);
+    ctx.arc(pt.x, pt.y, 34, bearingRad - 0.42, bearingRad + 0.42);
+    ctx.closePath();
+    ctx.fillStyle = `rgba(${rgb}, 0.24)`;
+    ctx.fill();
+
+    // Outer breathing halo
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 13 * pulse, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(${rgb}, 0.28)`;
+    ctx.fill();
+
+    // Crisp ivory ring + solid walker core
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 7.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFFDF8';
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.arc(pt.x, pt.y, 5.2, 0, Math.PI * 2);
+    ctx.fillStyle = `rgb(${rgb})`;
+    ctx.fill();
   }
 
   private drawRoutePhotons(ctx: CanvasRenderingContext2D, dtSec: number, timeSec: number): void {

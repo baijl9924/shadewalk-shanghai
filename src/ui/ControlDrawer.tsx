@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useState } from 'react';
 import {
   ArrowLeftRight,
   ChevronDown,
@@ -8,10 +8,11 @@ import {
   Clock,
   Coffee,
   Compass,
-  Eye,
-  Globe,
+  Flame,
+  Headphones,
   Loader2,
   MapPin,
+  Play,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
@@ -30,6 +31,7 @@ import type {
   RouteWeights,
   WalkMode,
 } from '../types';
+import { getHeritageMedia } from '../engine/heritageMedia';
 
 export interface MoodChipItem {
   id: string;
@@ -59,6 +61,8 @@ export interface ControlDrawerProps {
   liveShopsLoading?: boolean;
   routeBrief?: LiveRouteBriefResponse | null;
   routeBriefLoading?: boolean;
+  walkActive?: boolean;
+  voicePoiId?: string | null;
   promptInputRef?: React.RefObject<HTMLInputElement>;
   onToggleCollapsed: () => void;
   onChangeMode: (mode: WalkMode) => void;
@@ -68,82 +72,23 @@ export interface ControlDrawerProps {
   onChangeWeights: (next: RouteWeights) => void;
   onResetWeights: () => void;
   onSelectPoi: (poi: CuratedPoi) => void;
+  onStartAlleyWalk?: (startOnMainStrip?: boolean) => void;
+  onPlayPoiVoice?: (poi: CuratedPoi) => void;
   onGenerateRouteBrief?: () => void;
   onFocusLiveShop?: (shop: LiveAmapShop) => void;
   onSetLiveShopAsDest?: (shop: LiveAmapShop) => void;
 }
 
-/**
- * Smooth rAF integer counter that writes directly to a DOM ref
- * so smooth metric transitions never cause per-frame React re-renders.
- */
-const SmoothInt = React.memo(function SmoothInt({
-  value,
-  suffix = '',
-}: {
-  value: number;
-  suffix?: string;
-}) {
-  const spanRef = useRef<HTMLSpanElement | null>(null);
-  const currentRef = useRef(value);
-  const rafRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    const startVal = currentRef.current;
-    const targetVal = value;
-    if (Math.abs(targetVal - startVal) < 0.5) {
-      currentRef.current = targetVal;
-      if (spanRef.current) spanRef.current.textContent = `${Math.round(targetVal)}${suffix}`;
-      return;
-    }
-
-    const startTs = performance.now();
-    const duration = 220;
-
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - startTs) / duration);
-      const eased = 1 - Math.pow(1 - t, 3);
-      const next = startVal + (targetVal - startVal) * eased;
-      currentRef.current = next;
-      if (spanRef.current) {
-        spanRef.current.textContent = `${Math.round(next)}${suffix}`;
-      }
-      if (t < 1) {
-        rafRef.current = requestAnimationFrame(tick);
-      } else {
-        rafRef.current = null;
-      }
-    };
-
-    if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
-    rafRef.current = requestAnimationFrame(tick);
-
-    return () => {
-      if (rafRef.current !== null) {
-        cancelAnimationFrame(rafRef.current);
-        rafRef.current = null;
-      }
-    };
-  }, [value, suffix]);
-
-  return (
-    <span ref={spanRef} className="metric-value tabular-nums">
-      {Math.round(value)}
-      {suffix}
-    </span>
-  );
-});
-
 const COMPACT_PRESET_LABELS: Record<string, { zh: string; en: string }> = {
-  'bund-to-fuzhou': { zh: '外滩至福州路', en: 'Bund / Fuzhou' },
-  'nanjing-to-rockbund': { zh: '南京路至外滩源', en: 'Nanjing / Rockbund' },
-  'waibaidu-to-guangdong': { zh: '外白渡至广东路', en: 'Bridge / Guangdong' },
+  'bund-to-fuzhou': { zh: '外滩→古籍书店', en: 'Bund→Books' },
+  'nanjing-to-rockbund': { zh: '南京路→外滩源', en: 'Nanjing→Rockbund' },
+  'waibaidu-to-guangdong': { zh: '外白渡→老洋行', en: 'Bridge→Coffee' },
 };
 
 function formatPresetTabLabel(preset: CorridorPreset, lang: Lang): string {
   const compact = COMPACT_PRESET_LABELS[preset.id];
   if (compact) return lang === 'zh' ? compact.zh : compact.en;
-  return (lang === 'zh' ? preset.labelZh : preset.labelEn).replace(/\s*→\s*/g, ' / ');
+  return lang === 'zh' ? preset.labelZh : preset.labelEn;
 }
 
 export const ControlDrawer = React.memo(function ControlDrawer({
@@ -166,6 +111,8 @@ export const ControlDrawer = React.memo(function ControlDrawer({
   liveShopsLoading = false,
   routeBrief = null,
   routeBriefLoading = false,
+  walkActive = false,
+  voicePoiId = null,
   promptInputRef,
   onToggleCollapsed,
   onChangeMode,
@@ -175,23 +122,17 @@ export const ControlDrawer = React.memo(function ControlDrawer({
   onChangeWeights,
   onResetWeights,
   onSelectPoi,
+  onStartAlleyWalk,
+  onPlayPoiVoice,
   onGenerateRouteBrief,
   onFocusLiveShop,
   onSetLiveShopAsDest,
 }: ControlDrawerProps) {
   const [promptText, setPromptText] = useState('');
   const [weightsOpen, setWeightsOpen] = useState(false);
-  const [expandedPoiId, setExpandedPoiId] = useState<string | null>(null);
-  const [storyTab, setStoryTab] = useState<'heritage' | 'shops'>('heritage');
+  const [activeTab, setActiveTab] = useState<'gallery' | 'shops' | 'ai'>('gallery');
 
   const isSunlit = mode === 'sunlit';
-
-  // Keep expanded POI synced when selected from map or when route changes
-  useEffect(() => {
-    if (selectedPoiId) {
-      setExpandedPoiId(selectedPoiId);
-    }
-  }, [selectedPoiId]);
 
   const handleFormSubmit = useCallback(
     (e: React.FormEvent) => {
@@ -200,7 +141,7 @@ export const ControlDrawer = React.memo(function ControlDrawer({
       if (!trimmed || aiLoading) return;
       onSubmitIntent(trimmed);
     },
-    [aiLoading, onSubmitIntent, promptText]
+    [aiLoading, onSubmitIntent, promptText],
   );
 
   const handleChipClick = useCallback(
@@ -209,15 +150,7 @@ export const ControlDrawer = React.memo(function ControlDrawer({
       setPromptText(nextPrompt);
       onSubmitIntent(nextPrompt);
     },
-    [lang, onSubmitIntent]
-  );
-
-  const handlePoiCardClick = useCallback(
-    (poi: CuratedPoi) => {
-      setExpandedPoiId((prev) => (prev === poi.id ? null : poi.id));
-      onSelectPoi(poi);
-    },
-    [onSelectPoi]
+    [lang, onSubmitIntent],
   );
 
   const primaryPct = comparison
@@ -225,476 +158,463 @@ export const ControlDrawer = React.memo(function ControlDrawer({
       ? Math.round(comparison.recommended.sunlitRatio * 100)
       : Math.round(comparison.recommended.shadowRatio * 100)
     : 0;
-
-  const primaryDelta = comparison
-    ? Math.round(isSunlit ? comparison.sunlitDeltaPct : comparison.shadowDeltaPct)
+  const basePct = comparison
+    ? isSunlit
+      ? Math.round(comparison.baseline.sunlitRatio * 100)
+      : Math.round(comparison.baseline.shadowRatio * 100)
     : 0;
-
-  const crowdScore = comparison ? Math.round(comparison.recommended.crowdScore) : 0;
   const crowdReduction = comparison ? Math.round(comparison.crowdReductionPct) : 0;
   const walkMin = comparison ? comparison.recommended.walkMinutes : 0;
   const detourMin = comparison ? comparison.detourMinutes : 0;
 
+  const heroPoi = comparison?.matchedPois?.[0] ?? null;
+  const heroMedia = getHeritageMedia(heroPoi?.id ?? 'dianchi_canyon');
+
+  // Natural conversational shuorenhua headline (zero robotic GIS metrics)
+  const humanHeadline = comparison
+    ? lang === 'zh'
+      ? detourMin > 0.3
+        ? `多走 ${detourMin.toFixed(1)} 分钟，${primaryPct}% 走在${isSunlit ? '暖阳迎光处' : '高楼阴凉里'}${crowdReduction >= 15 ? `，少挤 ${crowdReduction}% 人流` : ''}`
+        : `几乎不绕路，${primaryPct}% 走在${isSunlit ? '暖阳迎光处' : '高楼阴凉里'}${crowdReduction >= 15 ? `，人流少 ${crowdReduction}%` : ''}`
+      : detourMin > 0.3
+        ? `+${detourMin.toFixed(1)} min extra for ${primaryPct}% ${isSunlit ? 'warm sunlight' : 'cool shade'}${crowdReduction >= 15 ? ` & ${crowdReduction}% calmer lanes` : ''}`
+        : `Direct stroll with ${primaryPct}% ${isSunlit ? 'direct sunlight' : 'canyon shade'}${crowdReduction >= 15 ? ` & ${crowdReduction}% calmer lanes` : ''}`
+    : lang === 'zh'
+      ? '正在读取上海历史街区光影…'
+      : 'Mapping Shanghai heritage shadows…';
+
   const engineLabel = aiResponse
     ? aiResponse.engine === 'live-llm'
-      ? lang === 'zh'
-        ? `AI 实时编译 (${aiResponse.latencyMs}ms)`
-        : `Live LLM (${aiResponse.latencyMs}ms)`
+      ? `${aiResponse.modelName || 'LLM'} (${aiResponse.latencyMs}ms)`
       : lang === 'zh'
-        ? `离线语义引擎 (${aiResponse.latencyMs}ms)`
-        : `Offline Semantic (${aiResponse.latencyMs}ms)`
+        ? `本地离线引擎 (${aiResponse.latencyMs}ms)`
+        : `Offline Engine (${aiResponse.latencyMs}ms)`
     : liveLlmConfigured
       ? lang === 'zh'
         ? 'AI 实时编译就绪'
-        : 'Live LLM Ready'
+        : 'Live AI Ready'
       : lang === 'zh'
         ? '离线语义引擎就绪'
-        : 'Offline Semantic Engine';
-
-  const isOfflineEngine = aiResponse
-    ? aiResponse.engine !== 'live-llm'
-    : !liveLlmConfigured;
+        : 'Offline Ready';
 
   return (
     <aside
-      className={`drawer-wrapper ${collapsed ? 'is-collapsed' : ''}`}
-      aria-label={lang === 'zh' ? '光影穿巷控制台' : 'ShadeWalk control workbench'}
+      className={`drawer-wrapper ${collapsed || walkActive ? 'is-collapsed' : ''}`}
+      aria-label={lang === 'zh' ? '上海穿巷漫游手账' : 'ShadeWalk travel companion'}
       data-testid="control-drawer"
     >
       {/* Desktop Edge Collapse Tab */}
       <button
         type="button"
-        className="drawer-edge-toggle drafting-glass tactile-btn"
+        className="drawer-edge-toggle archival-card tactile-btn"
         onClick={onToggleCollapsed}
         data-testid="drawer-toggle"
         aria-label={
           lang === 'zh'
             ? collapsed
-              ? '展开左侧控制台'
-              : '收起左侧控制台'
+              ? '展开漫游手账'
+              : '收起漫游手账'
             : collapsed
-              ? 'Expand control panel'
-              : 'Collapse control panel'
+              ? 'Expand walk guide'
+              : 'Collapse walk guide'
         }
       >
         {collapsed ? <ChevronRight size={16} strokeWidth={2} /> : <ChevronLeft size={16} strokeWidth={2} />}
       </button>
 
-      <div className="drawer-panel drafting-glass">
+      <div className="drawer-panel archival-card">
         {/* Mobile Bottom Sheet Handle */}
         <button
           type="button"
           className="drawer-mobile-handle"
           onClick={onToggleCollapsed}
           data-testid="mobile-sheet-toggle"
-          aria-label={lang === 'zh' ? '展开或收起路线面板' : 'Toggle route drawer'}
+          aria-label={lang === 'zh' ? '展开或收起路线手账' : 'Toggle walk guide'}
         >
           <span className="mobile-handle-bar" aria-hidden="true" />
-          <span style={{ fontSize: 12.5, fontWeight: 650, color: 'var(--ink-primary)' }}>
+          <span className="mobile-handle-summary tabular-nums">
             {comparison
               ? lang === 'zh'
-                ? `${isSunlit ? '受光' : '阴影'} ${primaryPct}% / 喧嚣 ${crowdScore} / ${walkMin.toFixed(1)}分`
-                : `${isSunlit ? 'Sunlit' : 'Shade'} ${primaryPct}% / Crowd ${crowdScore} / ${walkMin.toFixed(1)}m`
+                ? `${isSunlit ? '暖阳' : '凉荫'} ${primaryPct}% · ${walkMin.toFixed(0)} 分钟`
+                : `${isSunlit ? 'Sunlit' : 'Shaded'} ${primaryPct}% · ${walkMin.toFixed(0)} min`
               : lang === 'zh'
-                ? '光影穿巷路线'
-                : 'ShadeWalk Route'}
+                ? '弄影漫游手账'
+                : 'ShadeWalk Guide'}
           </span>
           {collapsed ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
         </button>
 
         <div className="drawer-scroll">
-          {/* 1. Mode Segmented Control */}
-          <div className="drawer-section">
-            <div
-              className={`mode-segment ${isSunlit ? 'is-sunlit' : 'is-shade'}`}
-              role="tablist"
-              aria-label={lang === 'zh' ? '光影模式' : 'Lighting mode'}
-            >
-              <div className="mode-segment-thumb" aria-hidden="true" />
-              <button
-                type="button"
-                role="tab"
-                aria-selected={!isSunlit}
-                className={`mode-segment-btn ${!isSunlit ? 'is-active-shade' : ''}`}
-                onClick={() => onChangeMode('shade')}
-                data-testid="mode-shade"
+          {/* 1. Editorial Watercolor Hero Header */}
+          <div className="drawer-hero">
+            <img
+              src={heroMedia.artUrl}
+              alt={heroPoi ? (lang === 'zh' ? heroPoi.nameZh : heroPoi.nameEn) : 'Shanghai Heritage Lane'}
+              className="drawer-hero-img"
+            />
+            <div className="drawer-hero-scrim" aria-hidden="true" />
+
+            <div className="drawer-hero-top">
+              <div
+                className={`mode-pill-switch ${isSunlit ? 'is-sunlit' : 'is-shade'}`}
+                role="tablist"
+                aria-label={lang === 'zh' ? '光影模式' : 'Lighting mode'}
               >
-                <Umbrella size={13.5} strokeWidth={2} />
-                <span>{lang === 'zh' ? '夏日避晒 Shade' : 'Shade Mode'}</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={isSunlit}
-                className={`mode-segment-btn ${isSunlit ? 'is-active-sunlit' : ''}`}
-                onClick={() => onChangeMode('sunlit')}
-                data-testid="mode-sunlit"
-              >
-                <Sun size={13.5} strokeWidth={2} />
-                <span>{lang === 'zh' ? '冬日追光 Sunlit' : 'Sunlit Mode'}</span>
-              </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={!isSunlit}
+                  className={`mode-pill-btn ${!isSunlit ? 'is-active' : ''}`}
+                  onClick={() => onChangeMode('shade')}
+                  data-testid="mode-shade"
+                >
+                  <Umbrella size={12.5} strokeWidth={2} />
+                  <span>{lang === 'zh' ? '夏日避晒' : 'Shade'}</span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={isSunlit}
+                  className={`mode-pill-btn ${isSunlit ? 'is-active is-sunlit' : ''}`}
+                  onClick={() => onChangeMode('sunlit')}
+                  data-testid="mode-sunlit"
+                >
+                  <Sun size={12.5} strokeWidth={2} />
+                  <span>{lang === 'zh' ? '冬日追光' : 'Sunlit'}</span>
+                </button>
+              </div>
+            </div>
+
+            <div className="drawer-hero-caption">
+              <span className="drawer-hero-kicker">
+                {heroPoi
+                  ? `${heroPoi.yearBuilt || '1920s'} · ${lang === 'zh' ? heroPoi.streetZh : heroPoi.streetEn}`
+                  : lang === 'zh'
+                    ? '上海外滩源历史街区'
+                    : 'Shanghai Bund-Origin'}
+              </span>
+              <h2 className="drawer-hero-title">
+                {originName} → {destName}
+              </h2>
             </div>
           </div>
 
-          {/* 2. Corridor Selector */}
+          {/* 2. Quick Curated Walk Switcher + Human Value Headline + Playable CTAs */}
           <div className="drawer-section">
-            <div className="corridor-endpoints">
-              <div className="endpoint-box" title={originName}>
-                <span className="pin-badge pin-badge-a">A</span>
-                <span className="endpoint-name" data-testid="origin-label">
-                  {originName}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                className="swap-btn tactile-btn"
-                onClick={onSwapEndpoints}
-                data-testid="swap-endpoints"
-                aria-label={lang === 'zh' ? '互换起终点' : 'Swap origin and destination'}
-                title={lang === 'zh' ? '互换起终点' : 'Swap A and B'}
-              >
-                <ArrowLeftRight size={13} strokeWidth={1.9} />
-              </button>
-
-              <div className="endpoint-box" title={destName}>
-                <span className="pin-badge pin-badge-b">B</span>
-                <span className="endpoint-name" data-testid="dest-label">
-                  {destName}
-                </span>
-              </div>
-            </div>
-
-            <div className="corridor-presets">
+            <div className="walk-preset-row">
               {corridorPresets.map((preset) => (
                 <button
                   key={preset.id}
                   type="button"
-                  className={`preset-tab tactile-btn ${activePresetId === preset.id ? 'is-active' : ''}`}
+                  className={`walk-preset-chip tactile-btn ${activePresetId === preset.id ? 'is-active' : ''}`}
                   onClick={() => onSelectPreset(preset)}
                   data-testid={`preset-${preset.id}`}
-                  title={lang === 'zh' ? preset.labelZh : preset.labelEn}
                 >
                   {formatPresetTabLabel(preset, lang)}
                 </button>
               ))}
             </div>
 
-            <div className="corridor-hint">
-              {lang === 'zh'
-                ? '地图点击或拖拽 A/B 改起终点'
-                : 'Click map or drag A/B pins to set endpoints'}
-            </div>
-          </div>
-
-          {/* 3. AI Intent Command Bar + Weight Fine-Tune */}
-          <div className="drawer-section">
-            <form className="intent-form" onSubmit={handleFormSubmit}>
-              <input
-                ref={promptInputRef}
-                type="text"
-                className="intent-input"
-                value={promptText}
-                onChange={(e) => setPromptText(e.target.value)}
-                placeholder={
-                  lang === 'zh'
-                    ? '输入漫游偏好，如“带父母避晒去福州路书店”'
-                    : 'Describe walk, e.g. "shaded walk for parents to Fuzhou Rd"'
-                }
-                aria-label={lang === 'zh' ? '自然语言漫游意图输入' : 'Natural language walking intent'}
-                data-testid="intent-input"
-              />
-              <span className="intent-kbd" aria-hidden="true">
-                ⌘K
-              </span>
-              <button
-                type="submit"
-                className="intent-submit tactile-btn"
-                disabled={aiLoading || !promptText.trim()}
-                data-testid="intent-submit"
-              >
-                {aiLoading ? (
-                  <Loader2 size={13} className="spin" />
-                ) : (
-                  <Sparkles size={12.5} strokeWidth={2} />
-                )}
-                <span>{lang === 'zh' ? '编译' : 'Apply'}</span>
-              </button>
-            </form>
-
-            <div className="mood-chips-row">
-              {moodChips.map((chip) => (
-                <button
-                  key={chip.id}
-                  type="button"
-                  className="mood-chip tactile-btn"
-                  onClick={() => handleChipClick(chip)}
-                  data-testid={`mood-${chip.id}`}
-                >
-                  {lang === 'zh' ? chip.labelZh : chip.labelEn}
-                </button>
-              ))}
-            </div>
-
-            <div className="ai-status-row">
-              <span className="engine-badge tabular-nums" data-testid="ai-engine-badge">
-                <span className={`engine-dot ${isOfflineEngine ? 'is-offline' : ''}`} aria-hidden="true" />
-                {engineLabel}
-              </span>
-              <button
-                type="button"
-                className="weights-toggle-btn tactile-btn"
-                onClick={() => setWeightsOpen((prev) => !prev)}
-                aria-expanded={weightsOpen}
-                data-testid="weights-toggle"
-              >
-                <SlidersHorizontal size={12} strokeWidth={1.9} />
-                <span>{lang === 'zh' ? '权重微调' : 'Weights'}</span>
-              </button>
-            </div>
-
-            {aiResponse ? (
-              <div
-                className={`ai-summary-note ${isSunlit ? 'is-sunlit' : ''}`}
-                data-testid="ai-summary-note"
-              >
-                {lang === 'zh' ? aiResponse.summaryZh : aiResponse.summaryEn}
-              </div>
-            ) : null}
-
-            {weightsOpen ? (
-              <div className="weights-panel" data-testid="weights-panel">
-                <label className="weight-row">
-                  <span className="weight-label">
-                    {lang === 'zh' ? '光影权重' : 'Light Weight'}
-                  </span>
-                  <input
-                    type="range"
-                    className={`weight-slider ${isSunlit ? 'is-sunlit' : ''}`}
-                    min={0.2}
-                    max={3.5}
-                    step={0.1}
-                    value={weights.light}
-                    onChange={(e) =>
-                      onChangeWeights({ ...weights, light: Number(e.target.value) })
-                    }
-                  />
-                  <span className="weight-val tabular-nums">{weights.light.toFixed(1)}</span>
-                </label>
-
-                <label className="weight-row">
-                  <span className="weight-label">
-                    {lang === 'zh' ? '避挤权重' : 'Anti-Crowd'}
-                  </span>
-                  <input
-                    type="range"
-                    className={`weight-slider ${isSunlit ? 'is-sunlit' : ''}`}
-                    min={0}
-                    max={3.5}
-                    step={0.1}
-                    value={weights.crowd}
-                    onChange={(e) =>
-                      onChangeWeights({ ...weights, crowd: Number(e.target.value) })
-                    }
-                  />
-                  <span className="weight-val tabular-nums">{weights.crowd.toFixed(1)}</span>
-                </label>
-
-                <label className="weight-row">
-                  <span className="weight-label">
-                    {lang === 'zh' ? '老巷偏好' : 'Lane Charm'}
-                  </span>
-                  <input
-                    type="range"
-                    className={`weight-slider ${isSunlit ? 'is-sunlit' : ''}`}
-                    min={0}
-                    max={1.8}
-                    step={0.1}
-                    value={weights.charm}
-                    onChange={(e) =>
-                      onChangeWeights({ ...weights, charm: Number(e.target.value) })
-                    }
-                  />
-                  <span className="weight-val tabular-nums">{weights.charm.toFixed(1)}</span>
-                </label>
-
-                <label className="weight-row">
-                  <span className="weight-label">
-                    {lang === 'zh' ? '最大绕行' : 'Max Detour'}
-                  </span>
-                  <input
-                    type="range"
-                    className={`weight-slider ${isSunlit ? 'is-sunlit' : ''}`}
-                    min={10}
-                    max={45}
-                    step={1}
-                    value={weights.maxDetourPct}
-                    onChange={(e) =>
-                      onChangeWeights({ ...weights, maxDetourPct: Number(e.target.value) })
-                    }
-                  />
-                  <span className="weight-val tabular-nums">{weights.maxDetourPct}%</span>
-                </label>
-
-                <div className="weights-footer">
-                  <button
-                    type="button"
-                    className="weights-reset-btn tactile-btn"
-                    onClick={onResetWeights}
-                  >
-                    <RotateCcw size={11} style={{ verticalAlign: '-1px', marginRight: 3 }} />
-                    {lang === 'zh' ? '恢复默认权重' : 'Reset defaults'}
-                  </button>
-                </div>
-              </div>
-            ) : null}
-          </div>
-
-          {/* 4. Quantitative Diff Scoreboard */}
-          <div className="drawer-section" data-testid="scoreboard">
-            <div className="metrics-strip">
-              <div className="metric-cell">
-                <span className="metric-label">
-                  {isSunlit
-                    ? lang === 'zh'
-                      ? '受光覆盖'
-                      : 'Sunlit'
-                    : lang === 'zh'
-                      ? '阴影覆盖'
-                      : 'Shade'}
-                </span>
-                <div className="metric-value-row">
-                  <SmoothInt value={primaryPct} suffix="%" />
-                </div>
-                <span
-                  className={`metric-delta tabular-nums ${
-                    primaryDelta >= 0
-                      ? isSunlit
-                        ? 'is-positive-sunlit'
-                        : 'is-positive-shade'
-                      : 'is-warn'
-                  }`}
-                  data-testid="metric-light-delta"
-                >
-                  {primaryDelta >= 0 ? `+${primaryDelta}%` : `${primaryDelta}%`}{' '}
-                  {lang === 'zh' ? '对比主路' : 'vs main'}
-                </span>
-              </div>
-
-              <div className="metric-cell">
-                <span className="metric-label">
-                  {lang === 'zh' ? '喧嚣先验' : 'Crowd Prior'}
-                </span>
-                <div className="metric-value-row">
-                  <SmoothInt value={crowdScore} />
-                </div>
-                <span
-                  className={`metric-delta tabular-nums ${
-                    crowdReduction > 0 ? 'is-positive-shade' : 'is-neutral'
-                  }`}
-                  data-testid="metric-crowd-delta"
-                >
-                  {crowdReduction > 0
-                    ? lang === 'zh'
-                      ? `-${crowdReduction}% 更安静`
-                      : `-${crowdReduction}% calmer`
-                    : lang === 'zh'
-                      ? '与主路接近'
-                      : 'similar'}
-                </span>
-              </div>
-
-              <div className="metric-cell">
-                <span className="metric-label">
-                  {lang === 'zh' ? '预计步行' : 'Walk Time'}
-                </span>
-                <div className="metric-value-row tabular-nums">
-                  <span className="metric-value">{walkMin.toFixed(1)}</span>
-                  <span className="metric-unit">{lang === 'zh' ? '分' : 'min'}</span>
-                </div>
-                <span className="metric-delta is-neutral tabular-nums" data-testid="metric-detour">
-                  {detourMin > 0.1
-                    ? lang === 'zh'
-                      ? `多走 +${detourMin.toFixed(1)}分`
-                      : `+${detourMin.toFixed(1)}m detour`
-                    : lang === 'zh'
-                      ? '近乎无绕行'
-                      : 'direct'}
-                </span>
-              </div>
-            </div>
+            <p className="human-headline" data-testid="scoreboard">
+              {humanHeadline}
+            </p>
 
             {comparison ? (
-              <>
-                <div className="compare-summary-bar tabular-nums" data-testid="compare-summary-bar">
-                  <div className="compare-headline">
-                    {detourMin > 0.1
-                      ? lang === 'zh'
-                        ? `多走 +${detourMin.toFixed(1)}分 换 ${primaryDelta >= 0 ? `+${primaryDelta}%` : `${primaryDelta}%`}${isSunlit ? '受光' : '阴影'}${crowdReduction > 0 ? ` · 喧嚣 -${crowdReduction}%` : ''}`
-                        : `+${detourMin.toFixed(1)}m walk → ${primaryDelta >= 0 ? `+${primaryDelta}%` : `${primaryDelta}%`} ${isSunlit ? 'sun' : 'shade'}${crowdReduction > 0 ? ` · -${crowdReduction}% crowd` : ''}`
-                      : lang === 'zh'
-                        ? `零绕行 换 ${primaryDelta >= 0 ? `+${primaryDelta}%` : `${primaryDelta}%`}${isSunlit ? '受光' : '阴影'}${crowdReduction > 0 ? ` · 喧嚣 -${crowdReduction}%` : ''}`
-                        : `Direct → ${primaryDelta >= 0 ? `+${primaryDelta}%` : `${primaryDelta}%`} ${isSunlit ? 'sun' : 'shade'}${crowdReduction > 0 ? ` · -${crowdReduction}% crowd` : ''}`}
+              <div className="human-subline tabular-nums">
+                <span className="human-sub-badge">
+                  <Compass size={12} strokeWidth={2} />
+                  {lang === 'zh'
+                    ? comparison.recommended.sidewalkAdviceZh
+                    : comparison.recommended.sidewalkAdviceEn}
+                </span>
+                <span className="human-compare-micro">
+                  {lang === 'zh'
+                    ? `常规主路仅 ${basePct}% · 全程 ${walkMin.toFixed(1)} 分`
+                    : `Main road ${basePct}% · ${walkMin.toFixed(1)} min`}
+                </span>
+              </div>
+            ) : null}
+
+            {comparison?.limitedGainWarning && comparison.limitedGainNoteZh ? (
+              <div className="limited-gain-note" data-testid="limited-gain-note">
+                {lang === 'zh' ? comparison.limitedGainNoteZh : comparison.limitedGainNoteEn}
+              </div>
+            ) : null}
+
+            {/* PRIMARY PLAYABLE HOOK: Launch Street-Level Acoustic Alley Walk */}
+            <div className="walk-cta-stack">
+              <button
+                type="button"
+                className={`walk-primary-cta tactile-btn ${isSunlit ? 'is-sunlit' : ''}`}
+                onClick={() => onStartAlleyWalk?.(false)}
+                disabled={!comparison}
+                data-testid="start-alley-walk"
+              >
+                <Play size={15} fill="currentColor" />
+                <span>
+                  {lang === 'zh' ? '走进这条巷子（有声穿巷漫游）' : 'Walk This Lane (Audio Guided)'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                className="walk-contrast-cta tactile-btn"
+                onClick={() => onStartAlleyWalk?.(true)}
+                disabled={!comparison}
+                data-testid="toggle-contrast-walk"
+              >
+                <Flame size={14} strokeWidth={2} />
+                <span>
+                  {lang === 'zh' ? '先试试暴晒吵闹主路（声画对比）' : 'Compare With Crowded Main Strip'}
+                </span>
+              </button>
+            </div>
+          </div>
+
+          {/* 3. Clean 3-Tab Switcher: Illustrated Stops | Live Open Shops | AI Customizer */}
+          <div className="drawer-section drawer-tabs-section" data-testid="story-cards-section">
+            <div className="stories-tabs" role="tablist">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'gallery'}
+                className={`stories-tab-btn ${activeTab === 'gallery' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('gallery')}
+                data-testid="tab-heritage-stories"
+              >
+                <span>{lang === 'zh' ? '沿途画册' : 'Stops'}</span>
+                <span className="stories-count tabular-nums">
+                  {comparison ? comparison.matchedPois.length : 0}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'shops'}
+                className={`stories-tab-btn ${activeTab === 'shops' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('shops')}
+                data-testid="tab-live-shops"
+              >
+                <Coffee size={11.5} strokeWidth={2} />
+                <span>{lang === 'zh' ? '实况小店' : 'Shops'}</span>
+                <span className="stories-count tabular-nums">{liveShops.length}</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeTab === 'ai'}
+                className={`stories-tab-btn ${activeTab === 'ai' ? 'is-active' : ''}`}
+                onClick={() => setActiveTab('ai')}
+                data-testid="tab-ai-custom"
+              >
+                <Sparkles size={11.5} strokeWidth={2} />
+                <span>{lang === 'zh' ? 'AI 定制' : 'AI Plan'}</span>
+              </button>
+            </div>
+
+            {/* TAB 1: Illustrated Watercolor Corner Stops */}
+            {activeTab === 'gallery' ? (
+              <div className="gallery-list">
+                {comparison && comparison.matchedPois.length > 0 ? (
+                  comparison.matchedPois.map((poi, idx) => {
+                    const m = getHeritageMedia(poi.id);
+                    const isSelected = selectedPoiId === poi.id;
+                    const isSpeaking = voicePoiId === poi.id;
+                    return (
+                      <article
+                        key={poi.id}
+                        className={`gallery-card ${isSelected ? 'is-selected' : ''}`}
+                        data-testid={`story-card-${poi.id}`}
+                      >
+                        <button
+                          type="button"
+                          className="gallery-card-main"
+                          onClick={() => onSelectPoi(poi)}
+                          data-testid="poi-story-card"
+                          aria-expanded={isSelected}
+                        >
+                          <img
+                            src={m.artUrl}
+                            alt={lang === 'zh' ? poi.nameZh : poi.nameEn}
+                            className="gallery-thumb"
+                            loading="lazy"
+                          />
+                          <div className="gallery-copy">
+                            <div className="gallery-title-row">
+                              <span className="gallery-index tabular-nums">{idx + 1}</span>
+                              <span className="gallery-title">
+                                {lang === 'zh' ? poi.nameZh : poi.nameEn}
+                              </span>
+                            </div>
+                            <span className="gallery-meta tabular-nums">
+                              {lang === 'zh' ? m.vibeTagZh : m.vibeTagEn} · {Math.round(poi.distanceM)}m
+                            </span>
+                          </div>
+                        </button>
+
+                        <button
+                          type="button"
+                          className={`gallery-audio-btn tactile-btn ${isSpeaking ? 'is-speaking' : ''}`}
+                          onClick={() => onPlayPoiVoice?.(poi)}
+                          title={lang === 'zh' ? '播放双语语音讲解' : 'Listen to audio story'}
+                          aria-label={lang === 'zh' ? '播放语音讲解' : 'Play narration'}
+                        >
+                          <Headphones size={13.5} strokeWidth={2} />
+                        </button>
+                      </article>
+                    );
+                  })
+                ) : (
+                  <div className="stories-empty">
+                    {lang === 'zh'
+                      ? '拖动地图 A/B 端点或拖动底部日晷，沿途将自动浮现老建筑画册。'
+                      : 'Drag A/B pins or scrub the sundial to reveal illustrated heritage corners.'}
                   </div>
-                  <div className="compare-row">
-                    <span className="compare-side is-base">
-                      {lang === 'zh' ? '常规主路' : 'Main'}{' '}
-                      <strong>
-                        {Math.round(
-                          (isSunlit
-                            ? comparison.baseline.sunlitRatio
-                            : comparison.baseline.shadowRatio) * 100
-                        )}
-                        %
-                      </strong>
-                      {' · '}
-                      {lang === 'zh' ? '喧嚣' : 'Crowd'} {Math.round(comparison.baseline.crowdScore)}
+                )}
+              </div>
+            ) : null}
+
+            {/* TAB 2: Live Open Independent Shops (AMap v5 GCJ-02 -> WGS84) */}
+            {activeTab === 'shops' ? (
+              <div className="stories-list" data-testid="live-shops-list">
+                {liveShopsLoading && liveShops.length === 0 ? (
+                  <div className="stories-empty">
+                    {lang === 'zh'
+                      ? '正在通过高德 v5 检索沿线独立书店与咖啡馆…'
+                      : 'Fetching live open cafes & bookshops via AMap v5…'}
+                  </div>
+                ) : liveShops.length > 0 ? (
+                  <>
+                    <div className="shops-source-note">
+                      {lang === 'zh'
+                        ? '高德实时在营检索（已做 WGS84 纠偏，点击直达）'
+                        : 'Live AMap v5 open-shop feed (WGS84 aligned)'}
+                    </div>
+                    {liveShops.map((shop) => (
+                      <article key={shop.id} className="shop-card" data-testid={`live-shop-${shop.id}`}>
+                        <div className="shop-card-top">
+                          <button
+                            type="button"
+                            className="shop-focus-btn"
+                            onClick={() => onFocusLiveShop?.(shop)}
+                          >
+                            <div className="shop-title-row">
+                              <span className="gallery-title">{shop.name}</span>
+                              {shop.isIndependent ? (
+                                <span className="shop-indie-tag">
+                                  {lang === 'zh' ? '独立小店' : 'Indie'}
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="shop-meta-row tabular-nums">
+                              {shop.opentimeToday ? (
+                                <span className="shop-meta-item">
+                                  <Clock size={10.5} />
+                                  {shop.opentimeToday}
+                                </span>
+                              ) : null}
+                              {shop.rating ? <span>{shop.rating}分</span> : null}
+                              {shop.cost ? <span>¥{shop.cost}</span> : null}
+                              <span>{shop.distanceM}m</span>
+                            </div>
+                            <div className="shop-addr">{shop.address}</div>
+                          </button>
+                          <button
+                            type="button"
+                            className="shop-route-btn tactile-btn"
+                            onClick={() => onSetLiveShopAsDest?.(shop)}
+                            data-testid="set-shop-dest-btn"
+                          >
+                            <MapPin size={11.5} />
+                            <span>{lang === 'zh' ? '去这里' : 'Go'}</span>
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </>
+                ) : (
+                  <div className="stories-empty">
+                    {lang === 'zh'
+                      ? '离线模式暂不拉取实时商户，可切回「沿途画册」离线漫游。'
+                      : 'Offline mode: switch back to Stops for bundled heritage landmarks.'}
+                  </div>
+                )}
+              </div>
+            ) : null}
+
+            {/* TAB 3: AI Intent Customizer, Endpoints, Live Guide & Weights */}
+            {activeTab === 'ai' ? (
+              <div className="ai-tab-stack">
+                <div className="corridor-endpoints">
+                  <div className="endpoint-box" title={originName}>
+                    <span className="pin-badge pin-badge-a">A</span>
+                    <span className="endpoint-name" data-testid="origin-label">
+                      {originName}
                     </span>
-                    <span className="compare-arrow" aria-hidden="true">
-                      →
-                    </span>
-                    <span className={`compare-side ${isSunlit ? 'is-sunlit' : 'is-shade'}`}>
-                      {lang === 'zh' ? '穿巷推荐' : 'Lane'} <strong>{primaryPct}%</strong>
-                      {' · '}
-                      {lang === 'zh' ? '喧嚣' : 'Crowd'} {crowdScore}
+                  </div>
+                  <button
+                    type="button"
+                    className="swap-btn tactile-btn"
+                    onClick={onSwapEndpoints}
+                    data-testid="swap-endpoints"
+                    aria-label={lang === 'zh' ? '互换起终点' : 'Swap A and B'}
+                  >
+                    <ArrowLeftRight size={13} strokeWidth={1.9} />
+                  </button>
+                  <div className="endpoint-box" title={destName}>
+                    <span className="pin-badge pin-badge-b">B</span>
+                    <span className="endpoint-name" data-testid="dest-label">
+                      {destName}
                     </span>
                   </div>
                 </div>
 
-                {comparison.limitedGainWarning && comparison.limitedGainNoteZh ? (
-                  <div className="limited-gain-note" data-testid="limited-gain-note">
-                    {lang === 'zh' ? comparison.limitedGainNoteZh : comparison.limitedGainNoteEn}
+                <form className="intent-form" onSubmit={handleFormSubmit}>
+                  <input
+                    ref={promptInputRef}
+                    type="text"
+                    className="intent-input"
+                    value={promptText}
+                    onChange={(e) => setPromptText(e.target.value)}
+                    placeholder={
+                      lang === 'zh'
+                        ? '告诉我你想怎么走，如“带父母避晒去福州路书店”'
+                        : 'Describe your walk, e.g. "shaded walk to Fuzhou books"'
+                    }
+                    data-testid="intent-input"
+                  />
+                  <button
+                    type="submit"
+                    className="intent-submit tactile-btn"
+                    disabled={aiLoading || !promptText.trim()}
+                    data-testid="intent-submit"
+                  >
+                    {aiLoading ? <Loader2 size={13} className="spin" /> : <Sparkles size={12.5} />}
+                    <span>{lang === 'zh' ? '规划' : 'Go'}</span>
+                  </button>
+                </form>
+
+                <div className="mood-chips-row">
+                  {moodChips.map((chip) => (
+                    <button
+                      key={chip.id}
+                      type="button"
+                      className="mood-chip tactile-btn"
+                      onClick={() => handleChipClick(chip)}
+                      data-testid={`mood-${chip.id}`}
+                    >
+                      {lang === 'zh' ? chip.labelZh : chip.labelEn}
+                    </button>
+                  ))}
+                </div>
+
+                {aiResponse ? (
+                  <div className="ai-summary-note" data-testid="ai-summary-note">
+                    {lang === 'zh' ? aiResponse.summaryZh : aiResponse.summaryEn}
                   </div>
                 ) : null}
-
-                <div className="sidewalk-pill-row">
-                  <span
-                    className={`sidewalk-pill ${isSunlit ? 'is-sunlit' : ''}`}
-                    data-testid="sidewalk-advice"
-                  >
-                    <Compass size={12.5} strokeWidth={2} />
-                    <span>
-                      {lang === 'zh'
-                        ? comparison.recommended.sidewalkAdviceZh
-                        : comparison.recommended.sidewalkAdviceEn}
-                    </span>
-                  </span>
-
-                  <span className="route-legend-inline">
-                    <span className="legend-item">
-                      <span className={`legend-line-rec ${isSunlit ? 'is-sunlit' : ''}`} />
-                      {lang === 'zh' ? '推荐线' : 'Lane'}
-                    </span>
-                    <span className="legend-item">
-                      <span className="legend-line-base" />
-                      {lang === 'zh' ? '常规主路' : 'Baseline'}
-                    </span>
-                  </span>
-                </div>
-
-                <div className="narrative-box" data-testid="route-narrative">
-                  {lang === 'zh' ? comparison.narrativeZh : comparison.narrativeEn}
-                </div>
 
                 {onGenerateRouteBrief ? (
                   <div className="live-brief-wrap">
@@ -711,13 +631,7 @@ export const ControlDrawer = React.memo(function ControlDrawer({
                         <Sparkles size={12} strokeWidth={2} />
                       )}
                       <span>
-                        {lang === 'zh'
-                          ? routeBrief
-                            ? '重新生成 AI 实时双语导览'
-                            : 'AI 生成沿途实时双语导览'
-                          : routeBrief
-                            ? 'Refresh Live AI Walk Guide'
-                            : 'Generate Live Bilingual Guide'}
+                        {lang === 'zh' ? 'AI 现写一条双语街巷导游词' : 'Write Live Bilingual Guide'}
                       </span>
                       {liveWeather?.live ? (
                         <span className="live-brief-meta">
@@ -729,7 +643,7 @@ export const ControlDrawer = React.memo(function ControlDrawer({
                     {routeBrief ? (
                       <div className="live-brief-card" data-testid="live-brief-card">
                         <div className="live-brief-head">
-                          <span>{lang === 'zh' ? '沿途实况双语导览' : 'Curated Live Walk Brief'}</span>
+                          <span>{lang === 'zh' ? '实时双语导游词' : 'Live Curated Brief'}</span>
                           <span className="tabular-nums">
                             {routeBrief.modelName || routeBrief.engine} · {routeBrief.latencyMs}ms
                           </span>
@@ -744,178 +658,93 @@ export const ControlDrawer = React.memo(function ControlDrawer({
                     ) : null}
                   </div>
                 ) : null}
-              </>
-            ) : null}
-          </div>
 
-          {/* 5. Route-Bound Bilingual Micro-Story Cards & Live AMap Independent Shops */}
-          <div className="drawer-section" data-testid="story-cards-section">
-            <div className="stories-header">
-              <div className="stories-tabs" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={storyTab === 'heritage'}
-                  className={`stories-tab-btn ${storyTab === 'heritage' ? 'is-active' : ''}`}
-                  onClick={() => setStoryTab('heritage')}
-                  data-testid="tab-heritage-stories"
-                >
-                  <span>{lang === 'zh' ? '百年微故事' : 'Heritage Gems'}</span>
-                  <span className="stories-count tabular-nums">
-                    {comparison ? comparison.matchedPois.length : 0}
+                <div className="ai-status-row">
+                  <span className="engine-badge tabular-nums" data-testid="ai-engine-badge">
+                    {engineLabel}
                   </span>
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={storyTab === 'shops'}
-                  className={`stories-tab-btn ${storyTab === 'shops' ? 'is-active' : ''}`}
-                  onClick={() => setStoryTab('shops')}
-                  data-testid="tab-live-shops"
-                >
-                  <Coffee size={11.5} strokeWidth={2} />
-                  <span>{lang === 'zh' ? '实况小店' : 'Live Shops'}</span>
-                  <span className="stories-count tabular-nums">{liveShops.length}</span>
-                </button>
-              </div>
-            </div>
+                  <button
+                    type="button"
+                    className="weights-toggle-btn tactile-btn"
+                    onClick={() => setWeightsOpen((prev) => !prev)}
+                    aria-expanded={weightsOpen}
+                    data-testid="weights-toggle"
+                  >
+                    <SlidersHorizontal size={12} strokeWidth={1.9} />
+                    <span>{lang === 'zh' ? '手动调权' : 'Weights'}</span>
+                  </button>
+                </div>
 
-            {storyTab === 'shops' ? (
-              <div className="stories-list" data-testid="live-shops-list">
-                {liveShopsLoading && liveShops.length === 0 ? (
-                  <div className="stories-empty">
-                    {lang === 'zh'
-                      ? '正在通过高德 v5 检索沿线独立咖啡与书店…'
-                      : 'Fetching live open cafes & bookshops via AMap v5…'}
-                  </div>
-                ) : liveShops.length > 0 ? (
-                  <>
-                    <div className="shops-source-note">
-                      {lang === 'zh'
-                        ? '高德实时在营检索（已自动 GCJ-02→WGS84 对齐，独立小店优先）'
-                        : 'Live AMap v5 open-shop feed (GCJ-02→WGS84 aligned, indie spots first)'}
-                    </div>
-                    {liveShops.map((shop) => (
-                      <article key={shop.id} className="story-item shop-card" data-testid={`live-shop-${shop.id}`}>
-                        <div className="shop-card-top">
-                          <button
-                            type="button"
-                            className="shop-focus-btn"
-                            onClick={() => onFocusLiveShop?.(shop)}
-                          >
-                            <div className="shop-title-row">
-                              <span className="story-title">{shop.name}</span>
-                              {shop.isIndependent ? (
-                                <span className="shop-indie-tag">
-                                  {lang === 'zh' ? '独立小店' : 'Indie'}
-                                </span>
-                              ) : null}
-                            </div>
-                            <div className="shop-meta-row tabular-nums">
-                              {shop.opentimeToday ? (
-                                <span className="shop-meta-item">
-                                  <Clock size={10.5} />
-                                  {shop.opentimeToday}
-                                </span>
-                              ) : null}
-                              {shop.rating ? <span>★ {shop.rating}</span> : null}
-                              {shop.cost ? <span>¥{shop.cost}</span> : null}
-                              <span>{shop.distanceM}m</span>
-                            </div>
-                            <div className="shop-addr">{shop.address}</div>
-                          </button>
-                          <button
-                            type="button"
-                            className="shop-route-btn tactile-btn"
-                            onClick={() => onSetLiveShopAsDest?.(shop)}
-                            data-testid="set-shop-dest-btn"
-                            title={lang === 'zh' ? '设为穿巷终点 B' : 'Route to this shop'}
-                          >
-                            <MapPin size={11.5} />
-                            <span>{lang === 'zh' ? '去这里' : 'Go'}</span>
-                          </button>
-                        </div>
-                      </article>
-                    ))}
-                  </>
-                ) : (
-                  <div className="stories-empty">
-                    {lang === 'zh'
-                      ? '离线模式或未配置高德 Key，可切回「百年微故事」离线探索。'
-                      : 'Offline mode or AMap key not configured. Switch back to Heritage Gems.'}
-                  </div>
-                )}
-              </div>
-            ) : comparison && comparison.matchedPois.length > 0 ? (
-              <div className="stories-list">
-                {comparison.matchedPois.map((poi) => {
-                  const isOpen = expandedPoiId === poi.id;
-                  return (
-                    <article
-                      key={poi.id}
-                      className={`story-item ${isOpen ? 'is-selected' : ''}`}
-                      data-testid={`story-card-${poi.id}`}
-                    >
+                {weightsOpen ? (
+                  <div className="weights-panel" data-testid="weights-panel">
+                    <label className="weight-row">
+                      <span className="weight-label">{lang === 'zh' ? '光影偏好' : 'Light'}</span>
+                      <input
+                        type="range"
+                        className={`weight-slider ${isSunlit ? 'is-sunlit' : ''}`}
+                        min={0.2}
+                        max={3.5}
+                        step={0.1}
+                        value={weights.light}
+                        onChange={(e) => onChangeWeights({ ...weights, light: Number(e.target.value) })}
+                      />
+                      <span className="weight-val tabular-nums">{weights.light.toFixed(1)}</span>
+                    </label>
+                    <label className="weight-row">
+                      <span className="weight-label">{lang === 'zh' ? '避开拥挤' : 'Calm'}</span>
+                      <input
+                        type="range"
+                        className={`weight-slider ${isSunlit ? 'is-sunlit' : ''}`}
+                        min={0}
+                        max={3.5}
+                        step={0.1}
+                        value={weights.crowd}
+                        onChange={(e) => onChangeWeights({ ...weights, crowd: Number(e.target.value) })}
+                      />
+                      <span className="weight-val tabular-nums">{weights.crowd.toFixed(1)}</span>
+                    </label>
+                    <label className="weight-row">
+                      <span className="weight-label">{lang === 'zh' ? '老巷风貌' : 'Heritage'}</span>
+                      <input
+                        type="range"
+                        className={`weight-slider ${isSunlit ? 'is-sunlit' : ''}`}
+                        min={0}
+                        max={1.8}
+                        step={0.1}
+                        value={weights.charm}
+                        onChange={(e) => onChangeWeights({ ...weights, charm: Number(e.target.value) })}
+                      />
+                      <span className="weight-val tabular-nums">{weights.charm.toFixed(1)}</span>
+                    </label>
+                    <label className="weight-row">
+                      <span className="weight-label">{lang === 'zh' ? '绕行上限' : 'Detour'}</span>
+                      <input
+                        type="range"
+                        className={`weight-slider ${isSunlit ? 'is-sunlit' : ''}`}
+                        min={10}
+                        max={45}
+                        step={1}
+                        value={weights.maxDetourPct}
+                        onChange={(e) =>
+                          onChangeWeights({ ...weights, maxDetourPct: Number(e.target.value) })
+                        }
+                      />
+                      <span className="weight-val tabular-nums">{weights.maxDetourPct}%</span>
+                    </label>
+                    <div className="weights-footer">
                       <button
                         type="button"
-                        className="story-trigger"
-                        onClick={() => handlePoiCardClick(poi)}
-                        aria-expanded={isOpen}
-                        data-testid="poi-story-card"
+                        className="weights-reset-btn tactile-btn"
+                        onClick={onResetWeights}
                       >
-                        <div className="story-head-main">
-                          <span className="story-title editorial-serif">
-                            {lang === 'zh' ? poi.nameZh : poi.nameEn}
-                          </span>
-                          <span className="story-meta tabular-nums">
-                            <span>{lang === 'zh' ? poi.streetZh : poi.streetEn}</span>
-                            {poi.yearBuilt ? <span>{poi.yearBuilt}</span> : null}
-                          </span>
-                        </div>
-                        <span className="story-dist-tag tabular-nums">
-                          {Math.round(poi.distanceM)}m
-                        </span>
+                        <RotateCcw size={11} style={{ verticalAlign: '-1px', marginRight: 3 }} />
+                        {lang === 'zh' ? '恢复默认' : 'Reset'}
                       </button>
-
-                      {isOpen ? (
-                        <div className="story-body">
-                          <p className="story-copy">
-                            {lang === 'zh' ? poi.storyZh : poi.storyEn}
-                          </p>
-                          <p className="story-alt-copy">
-                            {lang === 'zh' ? poi.storyEn : poi.storyZh}
-                          </p>
-                          <div className="story-callout">
-                            <Eye size={13} strokeWidth={1.9} style={{ flexShrink: 0, marginTop: 2 }} />
-                            <div>
-                              <span className="story-callout-label">
-                                {lang === 'zh' ? '抬头视角' : 'Viewpoint'}
-                              </span>
-                              {lang === 'zh' ? poi.viewpointZh : poi.viewpointEn}
-                            </div>
-                          </div>
-                          <div className="story-callout">
-                            <Globe size={13} strokeWidth={1.9} style={{ flexShrink: 0, marginTop: 2 }} />
-                            <div>
-                              <span className="story-callout-label">
-                                {lang === 'zh' ? '入境微贴士' : 'Visitor Tip'}
-                              </span>
-                              {lang === 'zh' ? poi.inboundTipZh : poi.inboundTipEn}
-                            </div>
-                          </div>
-                        </div>
-                      ) : null}
-                    </article>
-                  );
-                })}
+                    </div>
+                  </div>
+                ) : null}
               </div>
-            ) : (
-              <div className="stories-empty">
-                {lang === 'zh'
-                  ? '当前短途路段暂无匹配彩蛋，试着延长起终点或拖动日晷看路线绕入老巷。'
-                  : 'No hidden gems within 65 m of this short stretch. Try dragging A/B further apart or scrubbing the sundial.'}
-              </div>
-            )}
+            ) : null}
           </div>
         </div>
       </div>

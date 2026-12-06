@@ -35,24 +35,19 @@ export interface TopBarProps {
 const BRAND_MARK_SVG = (
   <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
     <path
-      d="M2.5 11.5L13.5 11.5"
+      d="M2.5 12L13.5 12"
       stroke="currentColor"
-      strokeWidth="1.25"
+      strokeWidth="1.3"
       strokeLinecap="round"
       opacity="0.45"
     />
     <path
-      d="M3.5 11.5L8 3.2L12.5 11.5"
+      d="M3.5 12L8 3L12.5 12"
       stroke="currentColor"
-      strokeWidth="1.35"
+      strokeWidth="1.4"
       strokeLinejoin="round"
     />
-    <path
-      d="M8 3.2L11.8 11.5L8 11.5Z"
-      fill="#D4942A"
-      opacity="0.92"
-    />
-    <circle cx="8" cy="3.2" r="1.4" fill="#D4942A" />
+    <path d="M8 3L11.8 12L8 12Z" fill="#D4942A" opacity="0.92" />
   </svg>
 );
 

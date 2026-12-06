@@ -184,8 +184,8 @@ export const TransparencyModal = React.memo(function TransparencyModal({
             </h3>
             <p className="modal-copy">
               {lang === 'zh'
-                ? '地理与建筑数据版权归 © OpenStreetMap contributors (ODbL) 所有。工程采用 MapLibre GL JS (BSD-3-Clause)、SunCalc (BSD-2-Clause)、React (MIT) 与 Lucide Icons (ISC) 构建。'
-                : 'Map and building geometry © OpenStreetMap contributors (ODbL). Built with MapLibre GL JS (BSD-3-Clause), SunCalc (BSD-2-Clause), React (MIT), and Lucide Icons (ISC).'}
+                ? '地理与建筑数据版权归 © OpenStreetMap contributors (ODbL) 所有。工程采用 MapLibre GL JS (BSD-3-Clause)、SunCalc (BSD-2-Clause)、React (MIT) 与 Lucide Icons (ISC) 构建。城市环境声景采用 Openverse 合规开源实录（axiologus / marsal.oido CC BY 4.0，SoftDistortionFX CC0 1.0，完整署名见 public/audio/credits.txt）；双语导览音频由神经语音合成并本地离线打包。'
+                : 'Map and building geometry © OpenStreetMap contributors (ODbL). Built with MapLibre GL JS (BSD-3-Clause), SunCalc (BSD-2-Clause), React (MIT), and Lucide Icons (ISC). Street soundscapes use licensed Openverse field recordings (axiologus & marsal.oido CC BY 4.0; SoftDistortionFX CC0 1.0 — full credits in public/audio/credits.txt) paired with bundled neural bilingual narration.'}
             </p>
           </section>
         </div>

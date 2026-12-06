@@ -13,6 +13,7 @@
   - **夏日避晒模式（Shade Mode，默认 `7 月 15 日`）**：实时计算 665 栋真实建筑的日照阴影，引导游客钻进高楼阴影廊道与安静老街；
   - **冬日追光模式（Sunlit Golden-Hour Mode，默认 `12 月 15 日`）**：反转光影目标函数，在秋冬低斜角阳光下寻找暖阳斜照红砖老楼、出片又清静的穿巷线。
 - **马路两侧人行道精细推荐**：将长路段自动细分为 `<= 38 m` 子边，分别采样道路左侧（`+5 m`）与右侧（`-5 m`）人行道阴影，给出具体到 **“建议沿四川中路西侧人行道行走”** 的活人感导航。
+- **有声插画穿巷漫游 & 一键「阴凉老巷 vs 暴晒主路」声画对比**：内置 8 幅原创纸本水彩风外滩街巷插画明信片、16 条中英双语神经语音导览（`edge-tts`），以及 3 条 Openverse 实录 CC0/CC-BY 环境音景（微风梧桐树叶、车流喧嚣、石板脚步声，经 Web Audio 软限幅与 `-11 dB` 侧链自动压低混音）。点击 **「走进这条巷子」** 即刻切入 120Hz 低空穿巷漫游镜头，转角自动弹卡并讲述百年老建筑故事，一键切至常规主路即可直观感受暴晒眩光与喧闹声浪的真实反差。
 - **无缝兼顾入境游**：中/英双语一键切换，仅针对穿巷路线 65 m 内的 2–3 处非知名百年建筑/老书店/社区小店弹出双语微故事、抬头隐藏视角与老外实操微贴士（开放信息、中文点单短语、支付与无障碍提示）。
 
 ---
@@ -69,6 +70,7 @@
 | 开源组件 / 数据源 | 用途 | 开源协议 | 出处 |
 | :--- | :--- | :--- | :--- |
 | **OpenStreetMap** (`API v0.6`) | 真实建筑轮廓、高度、步行路网与商业/历史 POI 底座 | **ODbL 1.0** | `© OpenStreetMap contributors` · https://www.openstreetmap.org |
+| **Openverse 实录环境音景** | 巷道微风、主路车流喧嚣、石板脚步声（详列于 [`NOTICE.md`](./NOTICE.md) 与 [`public/audio/credits.txt`](./public/audio/credits.txt)） | **CC BY 4.0 / CC0 1.0** | `axiologus`、`marsal.oido`、`SoftDistortionFX` (via Freesound / Openverse) |
 | `maplibre-gl` | 2.5D WebGL 矢量建筑与实时阴影渲染引擎 | BSD-3-Clause | https://github.com/maplibre/maplibre-gl-js |
 | `suncalc` | 上海当地太阳方位角、高度角与日出日落天文计算 | BSD-2-Clause | https://github.com/mourner/suncalc |
 | `react` / `vite` / `typescript` / `lucide-react` | 前端工程基座与线性制图图标 | MIT / Apache-2.0 / ISC | https://react.dev |

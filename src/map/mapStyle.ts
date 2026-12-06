@@ -2,37 +2,37 @@ import type { LightSpecification, StyleSpecification } from 'maplibre-gl';
 import type { Lang, SolarState, WalkMode } from '../types';
 
 export const MAP_INITIAL_CAMERA = {
-  center: [121.4834, 31.2398] as [number, number],
-  zoom: 15.85,
-  pitch: 46,
-  bearing: -10,
+  center: [121.4836, 31.2398] as [number, number],
+  zoom: 16.05,
+  pitch: 50,
+  bearing: -14,
 } as const;
 
 export const MAP_PALETTE = {
-  stoneMap: '#EAECE9',
-  stoneGolden: '#F4ECDD',
+  stoneMap: '#F1ECE1',
+  stoneGolden: '#F7E9CF',
   stoneDusk: '#DCE3EC',
-  waterFill: '#BFD2E0',
-  waterShoreline: '#8FA9BC',
-  parkFill: '#D4E4D8',
-  parkOutline: '#B6CEBE',
-  roadMinorCasing: '#D2CEC4',
-  roadMinorFill: '#FCFBF8',
-  roadMajorCasing: '#C1CBD4',
-  roadMajorFill: '#DCE3E9',
-  canyonShadow: '#1A2D42',
-  canyonShadowGolden: '#243146',
-  buildingLowHeritage: '#F2EDE3',
-  buildingMidGranite: '#E9E5DC',
-  buildingTallLandmark: '#D7DCE2',
-  buildingEstimatedRoof: '#E6EAEF',
-  buildingBasePlinth: '#D4DCE2',
-  buildingOutline: '#C4CDD5',
+  waterFill: '#B6CEDB',
+  waterShoreline: '#7D9EB0',
+  parkFill: '#C8DEC9',
+  parkOutline: '#A6C6AA',
+  roadMinorCasing: '#D5CBB8',
+  roadMinorFill: '#FFFDF8',
+  roadMajorCasing: '#C4BCB0',
+  roadMajorFill: '#E5DFD3',
+  canyonShadow: '#1A314A',
+  canyonShadowGolden: '#24354F',
+  buildingRedBrick: '#C9836D',
+  buildingBundGranite: '#EAE0CE',
+  buildingAlleyStone: '#F6F1E6',
+  buildingTallTower: '#CBD6E0',
+  buildingBasePlinth: '#D6CEC0',
+  buildingOutline: '#C4B9A7',
   routeBaseline: '#C84B31',
-  routeBaselineCasing: '#FFFFFF',
-  routeShade: '#0F6B5C',
+  routeBaselineCasing: '#FFFDF8',
+  routeShade: '#0E6B5C',
   routeSunlit: '#C9841A',
-  routeRecommendedCasing: '#FFFFFF',
+  routeRecommendedCasing: '#FFFDF8',
   sundialBrass: '#D4942A',
   inkPrimary: '#131D28',
 } as const;
@@ -123,7 +123,7 @@ export function computeDynamicAtmosphere(solar: SolarState, mode: WalkMode): Dyn
     backgroundColor = lerpHexColor(MAP_PALETTE.stoneMap, MAP_PALETTE.stoneGolden, goldenFactor);
   }
 
-  const baseShadowOpacity = mode === 'shade' ? 0.38 : 0.30;
+  const baseShadowOpacity = mode === 'shade' ? 0.42 : 0.34;
   const shadowOpacity = Number((baseShadowOpacity * daylightFade).toFixed(3));
   const shadowColor =
     goldenFactor > 0.2 || mode === 'sunlit'
@@ -138,11 +138,11 @@ export function computeDynamicAtmosphere(solar: SolarState, mode: WalkMode): Dyn
   const lightColor = !solar.isDaylight
     ? '#DCE5F0'
     : mode === 'sunlit'
-      ? lerpHexColor('#FFF6E3', '#FFE9BE', Math.max(goldenFactor, 0.35))
+      ? lerpHexColor('#FFF4DA', '#FFE4B0', Math.max(goldenFactor, 0.45))
       : goldenFactor > 0.15
-        ? lerpHexColor('#FAFBFD', '#FFF0D4', goldenFactor)
-        : '#F8FBFF';
-  const lightIntensity = !solar.isDaylight ? 0.24 : Number((0.40 + 0.16 * daylightFade).toFixed(2));
+        ? lerpHexColor('#FFF9EE', '#FFEBC4', goldenFactor)
+        : '#FFFDF7';
+  const lightIntensity = !solar.isDaylight ? 0.24 : Number((0.46 + 0.18 * daylightFade).toFixed(2));
 
   const light: LightSpecification = {
     anchor: 'map',
@@ -368,20 +368,21 @@ export function createOfflineBundStyle(args: {
         type: 'fill-extrusion',
         source: MAP_SOURCE_IDS.buildings,
         paint: {
-          // Architectural height-tier & height-source material hierarchy (Limestone -> Bund Granite -> Slate Landmark)
+          // Authentic Shanghai architectural palette: Terracotta Brick -> Bund Honey Granite -> Cream Stone -> Modern Slate
           'fill-extrusion-color': [
-            'case',
-            ['==', ['get', 'heightSource'], 'footprint_estimated'],
-            MAP_PALETTE.buildingEstimatedRoof,
-            ['>=', ['coalesce', ['get', 'heightM'], 14], 34],
-            MAP_PALETTE.buildingTallLandmark,
-            ['>=', ['coalesce', ['get', 'heightM'], 14], 18],
-            MAP_PALETTE.buildingMidGranite,
-            MAP_PALETTE.buildingLowHeritage,
+            'match',
+            ['get', 'facadeTone'],
+            'brick',
+            MAP_PALETTE.buildingRedBrick,
+            'granite',
+            MAP_PALETTE.buildingBundGranite,
+            'tower',
+            MAP_PALETTE.buildingTallTower,
+            MAP_PALETTE.buildingAlleyStone,
           ],
           'fill-extrusion-height': ['coalesce', ['get', 'heightM'], 14],
           'fill-extrusion-base': 0,
-          'fill-extrusion-opacity': 0.95,
+          'fill-extrusion-opacity': 0.96,
           'fill-extrusion-vertical-gradient': true,
         },
       },

@@ -38,6 +38,8 @@ import { TopBar } from './ui/TopBar';
 import { ControlDrawer } from './ui/ControlDrawer';
 import { SundialScrubber, formatClock } from './ui/SundialScrubber';
 import { TransparencyModal } from './ui/TransparencyModal';
+import { AlleyWalkStage } from './ui/AlleyWalkStage';
+import { SoundscapeEngine } from './audio/SoundscapeEngine';
 
 interface LoadedDistrictData {
   graph: RoadGraphData;
@@ -209,6 +211,14 @@ export default function App() {
   const [destPoiId, setDestPoiId] = useState<string | null>(CORRIDOR_PRESETS[0].destPoiId);
 
   const [selectedPoiId, setSelectedPoiId] = useState<string | null>(null);
+  const [activePostcardPoi, setActivePostcardPoi] = useState<CuratedPoi | null>(null);
+  const [walkActive, setWalkActive] = useState<boolean>(false);
+  const [walkPaused, setWalkPaused] = useState<boolean>(false);
+  const [contrastMainStrip, setContrastMainStrip] = useState<boolean>(false);
+  const [walkMuted, setWalkMuted] = useState<boolean>(false);
+  const [voiceSpeaking, setVoiceSpeaking] = useState<boolean>(false);
+  const [voicePoiId, setVoicePoiId] = useState<string | null>(null);
+  const [walkStreetName, setWalkStreetName] = useState<string>('滇池路');
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [aiLoading, setAiLoading] = useState<boolean>(false);
   const [aiResponse, setAiResponse] = useState<AiIntentResponse | null>(null);
@@ -218,6 +228,12 @@ export default function App() {
   const aiAbortRef = useRef<AbortController | null>(null);
   const soundEnabledRef = useRef(soundEnabled);
   soundEnabledRef.current = soundEnabled;
+  const soundscapeRef = useRef<SoundscapeEngine | null>(null);
+  const walkProgressBarRef = useRef<HTMLDivElement>(null);
+  const walkProgressRef = useRef<number>(0);
+  const walkBearingRef = useRef<number>(-14);
+  const walkVisitedPoisRef = useRef<Set<string>>(new Set());
+  const walkRafRef = useRef<number | null>(null);
 
   const showToast = useCallback((msg: string) => {
     setToastMsg(msg);
@@ -348,11 +364,18 @@ export default function App() {
     };
   }, []);
 
-  // Cleanup timers and pending requests on unmount
+  // Cleanup timers, audio engine and pending requests on unmount
   useEffect(() => {
+    soundscapeRef.current = new SoundscapeEngine((speaking, pid) => {
+      setVoiceSpeaking(speaking);
+      setVoicePoiId(speaking ? pid : null);
+    });
     return () => {
       if (toastTimerRef.current !== null) window.clearTimeout(toastTimerRef.current);
+      if (walkRafRef.current !== null) cancelAnimationFrame(walkRafRef.current);
       aiAbortRef.current?.abort();
+      soundscapeRef.current?.dispose();
+      soundscapeRef.current = null;
     };
   }, []);
 
@@ -668,12 +691,257 @@ export default function App() {
   const handleSelectPoi = useCallback(
     (poi: CuratedPoi) => {
       setSelectedPoiId(poi.id);
+      setActivePostcardPoi(poi);
       const bearing = computeLocalStreetBearing(poi, comparison?.recommended.coords);
       mapRef.current?.flyToPoi(poi, bearing);
       playTickSound('focus', soundEnabledRef.current);
     },
     [comparison]
   );
+
+  const handlePlayPoiVoice = useCallback(
+    (poi: CuratedPoi) => {
+      const engine = soundscapeRef.current;
+      if (!engine) return;
+      engine.unlockAudioOnGesture();
+      if (voiceSpeaking && voicePoiId === poi.id) {
+        engine.stopVoice();
+        return;
+      }
+      setWalkMuted(false);
+      engine.setMuted(false);
+      setSelectedPoiId(poi.id);
+      setActivePostcardPoi(poi);
+      void engine.playPoiNarration(poi.id, lang);
+    },
+    [lang, voicePoiId, voiceSpeaking]
+  );
+
+  const handleStartAlleyWalk = useCallback(
+    (startOnMainStrip = false) => {
+      if (!comparison) return;
+      const engine = soundscapeRef.current;
+      engine?.unlockAudioOnGesture();
+      setWalkMuted(false);
+      engine?.setMuted(false);
+      setIsPlaying(false);
+      walkProgressRef.current = 0;
+      walkVisitedPoisRef.current.clear();
+      setContrastMainStrip(startOnMainStrip);
+      setWalkPaused(false);
+      setWalkActive(true);
+
+      const initialStreet =
+        (lang === 'zh'
+          ? comparison.matchedPois[0]?.streetZh
+          : comparison.matchedPois[0]?.streetEn) ||
+        comparison.recommended.streetSegments[0]?.[lang === 'zh' ? 'nameZh' : 'nameEn'] ||
+        (lang === 'zh' ? '滇池路' : 'Dianchi Rd');
+      setWalkStreetName(initialStreet);
+
+      engine?.setScene(startOnMainStrip ? 'sun-crowd' : 'shaded-alley', true);
+
+      if (!startOnMainStrip && comparison.matchedPois[0]) {
+        const firstPoi = comparison.matchedPois[0];
+        walkVisitedPoisRef.current.add(firstPoi.id);
+        setActivePostcardPoi(firstPoi);
+        setSelectedPoiId(firstPoi.id);
+        void engine?.playPoiNarration(firstPoi.id, lang);
+      } else {
+        setActivePostcardPoi(null);
+      }
+    },
+    [comparison, lang]
+  );
+
+  const handleToggleWalkContrast = useCallback(() => {
+    const engine = soundscapeRef.current;
+    engine?.unlockAudioOnGesture();
+    setContrastMainStrip((prev) => {
+      const next = !prev;
+      engine?.stopVoice();
+      engine?.setScene(next ? 'sun-crowd' : 'shaded-alley', !walkPaused);
+      if (next) {
+        setActivePostcardPoi(null);
+        showToast(
+          lang === 'zh'
+            ? '已切至暴晒吵闹主路 — 听听区别，再点拐进阴凉老巷'
+            : 'Switched to crowded sun-exposed main strip — compare the sound & glare'
+        );
+      } else {
+        showToast(
+          lang === 'zh'
+            ? '已拐回高楼阴凉老巷，瞬间降温降噪'
+            : 'Stepped back into shaded heritage alley — cool & calm'
+        );
+      }
+      return next;
+    });
+  }, [lang, showToast, walkPaused]);
+
+  const handleToggleWalkPause = useCallback(() => {
+    setWalkPaused((prev) => {
+      const next = !prev;
+      soundscapeRef.current?.setScene(
+        contrastMainStrip ? 'sun-crowd' : 'shaded-alley',
+        !next
+      );
+      return next;
+    });
+  }, [contrastMainStrip]);
+
+  const handleToggleWalkMute = useCallback(() => {
+    setWalkMuted((prev) => {
+      const next = !prev;
+      soundscapeRef.current?.setMuted(next);
+      return next;
+    });
+  }, []);
+
+  const handleExitAlleyWalk = useCallback(() => {
+    setWalkActive(false);
+    setWalkPaused(false);
+    setContrastMainStrip(false);
+    setActivePostcardPoi(null);
+    soundscapeRef.current?.stopVoice();
+    soundscapeRef.current?.setScene('idle', false);
+    mapRef.current?.setWalkerPose(null);
+    mapRef.current?.resetView();
+  }, []);
+
+  const handleNextWalkStop = useCallback(() => {
+    if (!comparison || comparison.matchedPois.length === 0) return;
+    const pois = comparison.matchedPois;
+    const curIdx = activePostcardPoi ? pois.findIndex((p) => p.id === activePostcardPoi.id) : -1;
+    const nextPoi = pois[(curIdx + 1) % pois.length];
+    if (!nextPoi) return;
+    setContrastMainStrip(false);
+    soundscapeRef.current?.setScene('shaded-alley', !walkPaused);
+    setActivePostcardPoi(nextPoi);
+    setSelectedPoiId(nextPoi.id);
+    walkVisitedPoisRef.current.add(nextPoi.id);
+    const bearing = computeLocalStreetBearing(nextPoi, comparison.recommended.coords) ?? walkBearingRef.current;
+    walkBearingRef.current = bearing;
+    mapRef.current?.setWalkerPose([nextPoi.lon, nextPoi.lat], bearing, false);
+    mapRef.current?.setWalkCamera([nextPoi.lon, nextPoi.lat], bearing, 65, 17.8, 650);
+    void soundscapeRef.current?.playPoiNarration(nextPoi.id, lang);
+  }, [activePostcardPoi, comparison, lang, walkPaused]);
+
+  // 120Hz Low-Altitude Street-Level Guided Walk rAF Loop (ZERO React setState per frame!)
+  useEffect(() => {
+    if (!walkActive || !comparison) {
+      mapRef.current?.setWalkerPose(null);
+      return;
+    }
+
+    const coords = contrastMainStrip
+      ? comparison.baseline.coords
+      : comparison.recommended.coords;
+    if (!coords || coords.length < 2) return;
+
+    const segCum = new Float64Array(coords.length);
+    const cosLat = Math.cos((31.24 * Math.PI) / 180);
+    let totalMeters = 0;
+    for (let i = 1; i < coords.length; i++) {
+      const dx = (coords[i][0] - coords[i - 1][0]) * 111320 * cosLat;
+      const dy = (coords[i][1] - coords[i - 1][1]) * 111320;
+      totalMeters += Math.hypot(dx, dy);
+      segCum[i] = totalMeters;
+    }
+    if (totalMeters < 5) return;
+
+    const WALK_DURATION_SEC = 28;
+    let lastTs = performance.now();
+    let lastCamTs = 0;
+
+    const sampleAt = (frac: number): { lon: number; lat: number; bearing: number } => {
+      const dist = Math.max(0, Math.min(1, frac)) * totalMeters;
+      let lo = 0;
+      let hi = coords.length - 1;
+      while (lo + 1 < hi) {
+        const mid = (lo + hi) >> 1;
+        if (segCum[mid] <= dist) lo = mid;
+        else hi = mid;
+      }
+      const span = Math.max(0.001, segCum[hi] - segCum[lo]);
+      const t = (dist - segCum[lo]) / span;
+      const lon = coords[lo][0] + (coords[hi][0] - coords[lo][0]) * t;
+      const lat = coords[lo][1] + (coords[hi][1] - coords[lo][1]) * t;
+      const lookHi = Math.min(coords.length - 1, hi + 1);
+      const dLon = (coords[lookHi][0] - coords[lo][0]) * cosLat;
+      const dLat = coords[lookHi][1] - coords[lo][1];
+      const bearing = ((Math.atan2(dLon, dLat) * 180) / Math.PI + 360) % 360;
+      return { lon, lat, bearing };
+    };
+
+    // Initial swoop down into the street canyon
+    const startSample = sampleAt(walkProgressRef.current);
+    walkBearingRef.current = startSample.bearing;
+    mapRef.current?.setWalkerPose([startSample.lon, startSample.lat], startSample.bearing, contrastMainStrip);
+    mapRef.current?.setWalkCamera([startSample.lon, startSample.lat], startSample.bearing, 65, 17.7, 720);
+
+    const step = (now: number) => {
+      const dtSec = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
+      lastTs = now;
+
+      if (!walkPaused) {
+        walkProgressRef.current = (walkProgressRef.current + dtSec / WALK_DURATION_SEC) % 1;
+        if (walkProgressRef.current < 0.015) {
+          walkVisitedPoisRef.current.clear();
+        }
+      }
+
+      const frac = walkProgressRef.current;
+      if (walkProgressBarRef.current) {
+        walkProgressBarRef.current.style.transform = `scaleX(${Math.max(0.01, frac)})`;
+      }
+
+      const cur = sampleAt(frac);
+      // Smooth angular slerp so street turns glide like a Steadicam
+      let diff = ((cur.bearing - walkBearingRef.current + 540) % 360) - 180;
+      walkBearingRef.current = (walkBearingRef.current + diff * Math.min(1, dtSec * 3.2) + 360) % 360;
+
+      mapRef.current?.setWalkerPose([cur.lon, cur.lat], walkBearingRef.current, contrastMainStrip);
+
+      // Update camera smoothly after initial 720ms swoop completes
+      if (!walkPaused && now - lastCamTs >= 40) {
+        lastCamTs = now;
+        mapRef.current?.setWalkCamera([cur.lon, cur.lat], walkBearingRef.current, 65, 17.7, 0);
+      }
+
+      // Check proximity to curated heritage corners along shaded alley (< 58m)
+      if (!contrastMainStrip && !walkPaused) {
+        for (const poi of comparison.matchedPois) {
+          if (walkVisitedPoisRef.current.has(poi.id)) continue;
+          const dx = (poi.lon - cur.lon) * 111320 * cosLat;
+          const dy = (poi.lat - cur.lat) * 111320;
+          if (dx * dx + dy * dy <= 58 * 58) {
+            walkVisitedPoisRef.current.add(poi.id);
+            setActivePostcardPoi(poi);
+            setSelectedPoiId(poi.id);
+            setWalkStreetName(lang === 'zh' ? poi.streetZh : poi.streetEn);
+            void soundscapeRef.current?.playPoiNarration(poi.id, lang);
+            break;
+          }
+        }
+      }
+
+      walkRafRef.current = requestAnimationFrame(step);
+    };
+
+    const delayTimer = window.setTimeout(() => {
+      lastTs = performance.now();
+      walkRafRef.current = requestAnimationFrame(step);
+    }, 680);
+
+    return () => {
+      window.clearTimeout(delayTimer);
+      if (walkRafRef.current !== null) {
+        cancelAnimationFrame(walkRafRef.current);
+        walkRafRef.current = null;
+      }
+    };
+  }, [walkActive, walkPaused, contrastMainStrip, comparison, lang]);
 
   const handleSubmitIntent = useCallback(
     async (prompt: string) => {
@@ -1013,7 +1281,7 @@ export default function App() {
         onOpenTransparency={() => setTransparencyOpen(true)}
       />
 
-      {/* Left Precision Drafting Workbench Drawer (Mobile Bottom Sheet) */}
+      {/* Left Editorial Illustrated Walk Card (Auto-collapses cleanly during Immersive Walk) */}
       <ControlDrawer
         lang={lang}
         mode={mode}
@@ -1034,6 +1302,8 @@ export default function App() {
         liveShopsLoading={liveShopsLoading}
         routeBrief={routeBrief}
         routeBriefLoading={routeBriefLoading}
+        walkActive={walkActive}
+        voicePoiId={voicePoiId}
         promptInputRef={promptInputRef}
         onToggleCollapsed={() => setDrawerCollapsed((prev) => !prev)}
         onChangeMode={handleChangeMode}
@@ -1043,26 +1313,54 @@ export default function App() {
         onChangeWeights={setWeights}
         onResetWeights={handleResetWeights}
         onSelectPoi={handleSelectPoi}
+        onStartAlleyWalk={handleStartAlleyWalk}
+        onPlayPoiVoice={handlePlayPoiVoice}
         onGenerateRouteBrief={handleGenerateRouteBrief}
         onFocusLiveShop={handleFocusLiveShop}
         onSetLiveShopAsDest={handleSetLiveShopAsDest}
       />
 
-      {/* Hero Tactile Sundial Scrubber */}
-      <SundialScrubber
+      {/* Illustrated Watercolor Postcard Spotlight + 120Hz Acoustic Alley Walk Dock */}
+      <AlleyWalkStage
         lang={lang}
         mode={mode}
-        dateStr={dateStr}
-        minutesOfDay={minutesOfDay}
-        solar={solar}
-        isPlaying={isPlaying}
-        drawerCollapsed={drawerCollapsed}
-        onScrubMinutes={handleScrubMinutes}
-        onTogglePlay={handleTogglePlay}
-        onStopPlay={handleStopPlay}
-        onSelectDate={handleSelectDate}
-        onTick={handleSundialTick}
+        walkActive={walkActive}
+        walkPaused={walkPaused}
+        contrastMainStrip={contrastMainStrip}
+        soundMuted={walkMuted}
+        voiceSpeaking={voiceSpeaking}
+        activeStoryPoi={activePostcardPoi}
+        currentStreetName={walkStreetName}
+        progressBarRef={walkProgressBarRef}
+        onTogglePause={handleToggleWalkPause}
+        onToggleContrast={handleToggleWalkContrast}
+        onNextStop={handleNextWalkStop}
+        onExitWalk={handleExitAlleyWalk}
+        onToggleMute={handleToggleWalkMute}
+        onPlayPoiVoice={handlePlayPoiVoice}
+        onClosePostcard={() => {
+          setActivePostcardPoi(null);
+          soundscapeRef.current?.stopVoice();
+        }}
       />
+
+      {/* Hero Tactile Sundial Scrubber (cleanly yields bottom center while in Alley Walk) */}
+      {!walkActive ? (
+        <SundialScrubber
+          lang={lang}
+          mode={mode}
+          dateStr={dateStr}
+          minutesOfDay={minutesOfDay}
+          solar={solar}
+          isPlaying={isPlaying}
+          drawerCollapsed={drawerCollapsed}
+          onScrubMinutes={handleScrubMinutes}
+          onTogglePlay={handleTogglePlay}
+          onStopPlay={handleStopPlay}
+          onSelectDate={handleSelectDate}
+          onTick={handleSundialTick}
+        />
+      ) : null}
 
       {/* Data Provenance & Math Transparency Modal */}
       <TransparencyModal

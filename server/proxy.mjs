@@ -46,8 +46,12 @@ const MIME = {
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
   '.webp': 'image/webp',
+  '.mp3': 'audio/mpeg',
+  '.wav': 'audio/wav',
+  '.ogg': 'audio/ogg',
   '.woff2': 'font/woff2',
   '.gpx': 'application/gpx+xml',
+  '.txt': 'text/plain; charset=utf-8',
 };
 
 function loadJsonSafe(relPath) {
@@ -943,8 +947,33 @@ const server = http.createServer(async (req, res) => {
   }
 
   const ext = path.extname(fp).toLowerCase();
+  const mimeType = MIME[ext] || 'application/octet-stream';
+  const stat = fs.statSync(fp);
+  const rangeHeader = req.headers.range;
+
+  // Support HTTP 206 Partial Content for seamless Safari/iOS/Chrome audio streaming & seeking
+  if (rangeHeader && (ext === '.mp3' || ext === '.wav' || ext === '.ogg')) {
+    const match = /^bytes=(\d*)-(\d*)$/.exec(rangeHeader);
+    if (match) {
+      const start = match[1] ? Number(match[1]) : 0;
+      const end = match[2] ? Math.min(stat.size - 1, Number(match[2])) : stat.size - 1;
+      if (start <= end && start < stat.size) {
+        res.writeHead(206, {
+          'Content-Type': mimeType,
+          'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+          'Accept-Ranges': 'bytes',
+          'Content-Length': String(end - start + 1),
+          'Cache-Control': 'public, max-age=86400',
+        });
+        return fs.createReadStream(fp, { start, end }).pipe(res);
+      }
+    }
+  }
+
   res.writeHead(200, {
-    'Content-Type': MIME[ext] || 'application/octet-stream',
+    'Content-Type': mimeType,
+    'Accept-Ranges': 'bytes',
+    'Content-Length': String(stat.size),
     'Cache-Control': ext === '.html' ? 'no-cache' : 'public, max-age=3600',
   });
   fs.createReadStream(fp).pipe(res);
