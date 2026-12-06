@@ -132,8 +132,8 @@ export const TransparencyModal = React.memo(function TransparencyModal({
             </div>
             <p className="modal-copy">
               {lang === 'zh'
-                ? '全部建筑与步行路网经由官方 OSM API v0.6 一次性拉取并离线打包，自动提取最大连通步行分量并按 ≤ 38m 细分长直路段，0 外网瓦片依赖。针对 52.3% 的基底估算建筑，自动化几何验证（npm run verify:geom）实测对 348 栋估算建筑施加 ±20% 高度扰动后，全区 2,256 条子边阴影平均绝对误差（MAE）盛夏仅 0.75–0.89 pp、冬日仅 1.24–1.63 pp，且 3 项解析几何夹具 100% 通过。'
-                : 'All building footprints and walkable ways are cached from official OSM API v0.6 (subdivided <= 38 m, zero external tiles). Reproducible verification (npm run verify:geom) passes 3/3 analytical shadow fixtures and proves ±20% height perturbation on the 348 footprint-estimated buildings shifts edge shadows by only 0.75–0.89 pp MAE in summer and 1.24–1.63 pp in winter.'}
+                ? '全部建筑与步行路网经由官方 OSM API v0.6 一次性拉取并离线打包，自动提取最大连通步行分量并按 ≤ 36m 细分长直路段，0 外网瓦片依赖。针对基底估算建筑，自动化几何验证（npm run verify:geom）实测对 624 栋估算建筑施加 ±20% 高度扰动后，全区 3,975 条子边阴影平均绝对误差（MAE）盛夏仅 0.62–0.68 pp、冬日仅 2.14–2.28 pp，且 3 项解析几何夹具 100% 通过。'
+                : 'All building footprints and walkable ways are cached from official OSM API v0.6 (subdivided <= 36 m, zero external tiles). Reproducible verification (npm run verify:geom) passes 3/3 analytical shadow fixtures and proves ±20% height perturbation on the 624 footprint-estimated buildings shifts edge shadows by only 0.62–0.68 pp MAE in summer and 2.14–2.28 pp in winter.'}
             </p>
           </section>
 

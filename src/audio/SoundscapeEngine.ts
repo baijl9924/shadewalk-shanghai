@@ -11,26 +11,21 @@
 export type AcousticZone = 'idle' | 'shaded-alley' | 'sun-crowd';
 
 const VOICE_IDS = new Set([
-  'dianchi_canyon',
-  'rockbund_lyceum',
-  'holy_trinity',
-  'metropole_corner',
-  'hankou_shunpao',
-  'fuzhou_guji',
-  'union_church',
-  'guangdong_roastery',
+  'xuguangqi_jiujianlou',
+  'shuyinlou_tiandeng',
+  'xiaotaoyuan_mosque',
+  'xiaonanmen_belltower',
+  'yusongnian_ziyuan',
+  'qingxin_church',
+  'wenmiao_menghua',
+  'ninghe_jingtu_lanes',
 ]);
 
-// Map secondary landmarks to their nearest voiced heritage chapter so every stop has rich narration
+// Map outer transit/gate POIs to their nearest voiced heritage chapter so every stop has rich narration
 const VOICE_FALLBACK_MAP: Record<string, string> = {
-  rockbund_ras: 'rockbund_lyceum',
-  ywca_yuanmingyuan: 'rockbund_lyceum',
-  sichuan_xianggang_lane: 'dianchi_canyon',
-  peking_east_arcade: 'hankou_shunpao',
-  fuzhou_foreign_books: 'fuzhou_guji',
-  bund_chenyi: 'dianchi_canyon',
-  nanjing_east_metro: 'dianchi_canyon',
-  waibaidu_bridge: 'union_church',
+  henan_fuxing_gate: 'xiaotaoyuan_mosque',
+  laoximen_gate: 'wenmiao_menghua',
+  xiaonanmen_metro: 'xiaonanmen_belltower',
 };
 
 const SILENT_WAV_DATA_URL =

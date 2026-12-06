@@ -99,8 +99,8 @@ export const TopBar = React.memo(function TopBar({
             </div>
             <span className="brand-district">
               {lang === 'zh'
-                ? '外滩源 / 四川中路 / 福州路历史街区'
-                : 'Bund-Origin / Sichuan Rd / Fuzhou Rd'}
+                ? '上海南市老城厢 · 乔家路 / 文庙 / 小南门秘巷'
+                : 'Hidden Old City Shanghai · Qiaojia / Wenmiao / Xiaonanmen'}
             </span>
           </div>
         </div>

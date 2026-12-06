@@ -13,8 +13,8 @@ const SunCalc: SunCalcApi =
     ? SunCalcNamespace
     : ((SunCalcNamespace as unknown as { default?: SunCalcApi }).default ?? SunCalcNamespace);
 
-const SHANGHAI_LAT = 31.2380;
-const SHANGHAI_LON = 121.4855;
+const SHANGHAI_LAT = 31.2188;
+const SHANGHAI_LON = 121.4898;
 const M_PER_LAT = 111320;
 const RAD_TO_DEG = 180 / Math.PI;
 const DEG_TO_RAD = Math.PI / 180;

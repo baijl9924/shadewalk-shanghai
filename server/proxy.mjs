@@ -177,8 +177,8 @@ async function getLiveWeather(forceRefresh = false) {
       live: false,
       fetchedAt: new Date().toISOString(),
       sources: ['offline-clear-sky'],
-      districtZh: '上海黄浦区 · 外滩源',
-      districtEn: 'Huangpu, Shanghai',
+      districtZh: '上海黄浦区 · 老城厢秘巷',
+      districtEn: 'Old City Huangpu, Shanghai',
       conditionZh: '晴空物理模拟',
       conditionEn: 'Clear-Sky Physics Model',
       tempC: null,
@@ -209,10 +209,10 @@ async function getLiveWeather(forceRefresh = false) {
         )
       : Promise.resolve(null),
     fetchJsonWithTimeout(
-      'https://api.open-meteo.com/v1/forecast?latitude=31.2398&longitude=121.4836&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,direct_radiation,uv_index&timezone=Asia%2FShanghai'
+      'https://api.open-meteo.com/v1/forecast?latitude=31.2188&longitude=121.4898&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,direct_radiation,uv_index&timezone=Asia%2FShanghai'
     ),
     QWEATHER_API_KEY && QWEATHER_HOST
-      ? fetchJsonWithTimeout(`https://${QWEATHER_HOST}/v7/weather/now?location=121.48,31.24`, {
+      ? fetchJsonWithTimeout(`https://${QWEATHER_HOST}/v7/weather/now?location=121.49,31.22`, {
           headers: { 'X-QW-Api-Key': QWEATHER_API_KEY },
         })
       : Promise.resolve(null),
@@ -232,8 +232,8 @@ async function getLiveWeather(forceRefresh = false) {
       live: false,
       fetchedAt: new Date().toISOString(),
       sources: ['offline-clear-sky'],
-      districtZh: '上海黄浦区 · 外滩源',
-      districtEn: 'Huangpu, Shanghai',
+      districtZh: '上海黄浦区 · 老城厢秘巷',
+      districtEn: 'Old City Huangpu, Shanghai',
       conditionZh: '晴空物理模拟',
       conditionEn: 'Clear-Sky Physics Model',
       tempC: null,
@@ -404,8 +404,8 @@ async function getLiveAmapShops(lon, lat, kind = 'all') {
     return { live: false, source: 'offline', shops: [] };
   }
 
-  const safeLon = Number.isFinite(lon) ? Math.max(121.47, Math.min(121.50, lon)) : 121.4836;
-  const safeLat = Number.isFinite(lat) ? Math.max(31.225, Math.min(31.252, lat)) : 31.2398;
+  const safeLon = Number.isFinite(lon) ? Math.max(121.480, Math.min(121.501, lon)) : 121.4898;
+  const safeLat = Number.isFinite(lat) ? Math.max(31.210, Math.min(31.228, lat)) : 31.2188;
   const cacheKey = `${safeLon.toFixed(3)},${safeLat.toFixed(3)},${kind}`;
   const cached = livePoiCache.get(cacheKey);
   if (cached && Date.now() - cached.ts < LIVE_POI_TTL_MS) {
@@ -442,8 +442,8 @@ async function getLiveAmapShops(lon, lat, kind = 'all') {
 
     // Exact GCJ-02 -> WGS84 transform so markers align with OSM buildings
     const [wLon, wLat] = gcj02ToWgs84(pGcjLon, pGcjLat);
-    // Keep strictly within or right next to our walkable district bounds
-    if (wLon < 121.4785 || wLon > 121.4895 || wLat < 31.231 || wLat > 31.2455) continue;
+    // Keep strictly within or right next to our walkable Old City district bounds
+    if (wLon < 121.4810 || wLon > 121.4995 || wLat < 31.2110 || wLat > 31.2265) continue;
 
     const cleanName = String(p.name).trim();
     if (seenNames.has(cleanName)) continue;
@@ -739,7 +739,7 @@ async function liveLlmParseIntent(promptText, current) {
     .map((p) => `${p.id}: ${p.nameZh} (${p.nameEn})`)
     .join('; ');
 
-  const systemPrompt = `You are the semantic intent compiler for ShadeWalk Shanghai (外滩源—四川中路—福州路 walking engine).
+  const systemPrompt = `You are the semantic intent compiler for ShadeWalk Shanghai (上海南市老城厢秘巷 · 乔家路—文庙—小南门 walking engine).
 Convert the user's Chinese or English walking request into STRICT valid JSON (no markdown fences) with schema:
 {
   "mode": "shade" | "sunlit",
@@ -806,8 +806,8 @@ Available landmark IDs: ${landmarkCatalog}`;
 
 async function generateLiveRouteBrief(payload) {
   const t0 = Date.now();
-  const streets = Array.isArray(payload?.streets) ? payload.streets.slice(0, 4).join('、') : '四川中路、滇池路';
-  const gems = Array.isArray(payload?.gems) ? payload.gems.slice(0, 3).join('、') : '外滩源历史街区';
+  const streets = Array.isArray(payload?.streets) ? payload.streets.slice(0, 4).join('、') : '乔家路、天灯弄、凝和路';
+  const gems = Array.isArray(payload?.gems) ? payload.gems.slice(0, 3).join('、') : '上海老城厢秘巷';
   const mode = payload?.mode === 'sunlit' ? 'sunlit' : 'shade';
   const primaryPct = Number(payload?.primaryPct ?? 65);
   const crowdRed = Number(payload?.crowdReductionPct ?? 35);
@@ -855,8 +855,8 @@ Never invent streets or buildings not present in the facts.`,
   return {
     engine: 'offline-template',
     latencyMs: Math.max(1, Date.now() - t0),
-    guideZh: `这条穿巷线经由${streets}串联${gems}，结合「${weatherSummary}」与${primaryPct}%${mode === 'sunlit' ? '暖阳受光' : '建筑阴影'}走廊，绕开主干道人流细读外滩背后百年的石材立面。`,
-    guideEn: `Threading through ${streets} past ${gems} under ${weatherSummary}, this lane maintains ${primaryPct}% ${mode === 'sunlit' ? 'direct warmth' : 'granite shade'} while trading main-strip crowds for quiet 1920s street canyons.`,
+    guideZh: `这条秘巷线经由${streets}串联${gems}，结合「${weatherSummary}」与${primaryPct}%${mode === 'sunlit' ? '暖阳受光' : '建筑阴影'}走廊，避开主干道车流走进 700 年上海老城厢肌理。`,
+    guideEn: `Threading through ${streets} past ${gems} under ${weatherSummary}, this hidden-alley walk maintains ${primaryPct}% ${mode === 'sunlit' ? 'direct warmth' : 'alley shade'} while revealing 700 years of Shanghai’s living Old City.`,
   };
 }
 
@@ -905,8 +905,8 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/api/live-pois' && req.method === 'GET') {
-    const lon = Number(urlObj.searchParams.get('lon') || '121.4836');
-    const lat = Number(urlObj.searchParams.get('lat') || '31.2398');
+    const lon = Number(urlObj.searchParams.get('lon') || '121.4898');
+    const lat = Number(urlObj.searchParams.get('lat') || '31.2188');
     const kind = urlObj.searchParams.get('kind') || 'all';
     const data = await getLiveAmapShops(lon, lat, kind);
     return sendJson(res, 200, data);

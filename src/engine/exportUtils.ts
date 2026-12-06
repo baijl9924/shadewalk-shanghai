@@ -235,8 +235,8 @@ export async function exportPostcardPng(args: {
   ctx.font = `500 13px ${sansFont}`;
   ctx.fillText(
     isZh
-      ? '上海外滩源—四川中路—福州路历史建筑峡谷区 · 反网红太阳光影步行卡片'
-      : 'Shanghai Bund-Origin · Sichuan Rd · Fuzhou Rd Heritage Canyons',
+      ? '上海南市老城厢秘巷（乔家路—文庙—小南门）· 非知名古巷日照光影步行明信片'
+      : 'Hidden Old City Shanghai (Qiaojia · Wenmiao · Xiaonanmen) · Solar Shade Walk Postcard',
     44,
     92
   );

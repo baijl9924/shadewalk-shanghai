@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T07:25:18.881Z",
+  "generatedAt": "2026-12-06T11:46:54.062Z",
   "suite": "bilingual_ai_intent_compiler_offline_12",
   "totalCases": 12,
   "passedCases": 12,
@@ -8,21 +8,21 @@
   "maxLatencyMs": 1,
   "cases": [
     {
-      "id": "ZH01_parents_summer_avoid_nanjing",
+      "id": "ZH01_parents_summer_avoid_fuxing",
       "lang": "zh",
-      "prompt": "下午两点半带怕热的父母从外滩陈毅广场去福州路古籍书店，避开南京东路人海，别多走超过5分钟",
+      "prompt": "下午两点半带怕热的父母从豫园南去小南门警钟楼，避开老西门主路人海，别多走超过5分钟",
       "engine": "offline-semantic",
       "latencyMs": 1,
       "parsed": {
         "mode": "shade",
         "dateStr": "2026-07-15",
         "minutesOfDay": 870,
-        "originPoiId": "bund_chenyi",
-        "destPoiId": "fuzhou_guji",
+        "originPoiId": "henan_fuxing_gate",
+        "destPoiId": "xiaonanmen_belltower",
         "weights": {
           "light": 2.9,
           "crowd": 2.7,
-          "charm": 1.55,
+          "charm": 1.1,
           "maxDetourPct": 25
         }
       },
@@ -30,21 +30,21 @@
       "failures": []
     },
     {
-      "id": "ZH02_winter_golden_rockbund",
+      "id": "ZH02_winter_golden_qingxin",
       "lang": "zh",
-      "prompt": "冬日下午一点半从南京东路地铁口去圆明园路外滩源，追着暖阳斜照拍红砖建筑",
+      "prompt": "冬日下午一点半从老西门去清心堂，追着暖阳斜照拍红砖老教堂",
       "engine": "offline-semantic",
       "latencyMs": 1,
       "parsed": {
         "mode": "sunlit",
         "dateStr": "2026-12-15",
         "minutesOfDay": 810,
-        "originPoiId": "nanjing_east_metro",
-        "destPoiId": "rockbund_lyceum",
+        "originPoiId": "laoximen_gate",
+        "destPoiId": "qingxin_church",
         "weights": {
           "light": 2,
           "crowd": 1.9,
-          "charm": 1.55,
+          "charm": 1.1,
           "maxDetourPct": 28
         }
       },
@@ -52,17 +52,17 @@
       "failures": []
     },
     {
-      "id": "ZH03_waibaidu_coffee_lanes",
+      "id": "ZH03_xiaonanmen_mosque_lanes",
       "lang": "zh",
-      "prompt": "下午两点从外白渡桥出发去广东路老洋行咖啡，避开网红人潮想看历史小巷",
+      "prompt": "下午两点从小南门出发去小桃园清真寺，避开网红人潮想看历史老弄堂",
       "engine": "offline-semantic",
       "latencyMs": 1,
       "parsed": {
         "mode": "shade",
         "dateStr": "2026-07-15",
         "minutesOfDay": 840,
-        "originPoiId": "waibaidu_bridge",
-        "destPoiId": "guangdong_roastery",
+        "originPoiId": "xiaonanmen_metro",
+        "destPoiId": "xiaotaoyuan_mosque",
         "weights": {
           "light": 2,
           "crowd": 2.7,
@@ -74,17 +74,17 @@
       "failures": []
     },
     {
-      "id": "ZH04_morning_cool_hankou",
+      "id": "ZH04_morning_cool_shuyinlou",
       "lang": "zh",
-      "prompt": "早上九点从外滩去汉口路申报馆，想要树荫阴凉且安静",
+      "prompt": "早上九点从老西门去书隐楼，想要树荫阴凉且安静",
       "engine": "offline-semantic",
       "latencyMs": 1,
       "parsed": {
         "mode": "shade",
         "dateStr": "2026-07-15",
         "minutesOfDay": 540,
-        "originPoiId": "bund_chenyi",
-        "destPoiId": "hankou_shunpao",
+        "originPoiId": "laoximen_gate",
+        "destPoiId": "shuyinlou_tiandeng",
         "weights": {
           "light": 2,
           "crowd": 2.7,
@@ -98,7 +98,7 @@
     {
       "id": "ZH05_avoid_trap_not_dest",
       "lang": "zh",
-      "prompt": "去福州路书店，避开南京东路和外滩陈毅广场，越凉快越好",
+      "prompt": "去九间楼，避开老西门和豫园南，越凉快越好",
       "engine": "offline-semantic",
       "latencyMs": 1,
       "parsed": {
@@ -106,11 +106,11 @@
         "dateStr": "2026-07-15",
         "minutesOfDay": 870,
         "originPoiId": null,
-        "destPoiId": "fuzhou_guji",
+        "destPoiId": "xuguangqi_jiujianlou",
         "weights": {
           "light": 2,
           "crowd": 1.9,
-          "charm": 1.55,
+          "charm": 1.1,
           "maxDetourPct": 28
         }
       },
@@ -140,17 +140,17 @@
       "failures": []
     },
     {
-      "id": "EN01_inbound_parents_avoid_nanjing",
+      "id": "EN01_inbound_parents_avoid_yuyuan",
       "lang": "en",
-      "prompt": "Afternoon walk at 14:30 with parents from Bund to Fuzhou bookstore, avoid Nanjing Road crowds, want quiet old architecture",
+      "prompt": "Afternoon walk at 14:30 with parents from Laoximen to Qingxin Church, avoid Yuyuan crowds, want quiet old architecture",
       "engine": "offline-semantic",
       "latencyMs": 1,
       "parsed": {
         "mode": "shade",
         "dateStr": "2026-12-15",
         "minutesOfDay": 870,
-        "originPoiId": "bund_chenyi",
-        "destPoiId": "fuzhou_guji",
+        "originPoiId": "laoximen_gate",
+        "destPoiId": "qingxin_church",
         "weights": {
           "light": 2.9,
           "crowd": 2.7,
@@ -164,19 +164,19 @@
     {
       "id": "EN02_winter_sunlit_photo",
       "lang": "en",
-      "prompt": "Winter 1:30 PM sunlit walk from East Nanjing Metro to Rockbund for Art Deco photos away from tourist traps",
+      "prompt": "Winter 1:30 PM sunlit walk from Laoximen to Shuyinlou for historic alley photos away from tourist traps",
       "engine": "offline-semantic",
       "latencyMs": 1,
       "parsed": {
         "mode": "sunlit",
         "dateStr": "2026-12-15",
         "minutesOfDay": 810,
-        "originPoiId": "nanjing_east_metro",
-        "destPoiId": "rockbund_lyceum",
+        "originPoiId": "laoximen_gate",
+        "destPoiId": "shuyinlou_tiandeng",
         "weights": {
           "light": 2,
           "crowd": 2.7,
-          "charm": 1.55,
+          "charm": 1.1,
           "maxDetourPct": 28
         }
       },
@@ -184,17 +184,17 @@
       "failures": []
     },
     {
-      "id": "EN03_morning_shaded_coffee",
+      "id": "EN03_morning_shaded_mosque",
       "lang": "en",
-      "prompt": "9am cool shaded walk from Waibaidu Bridge to Guangdong coffee corner, quiet heritage lanes",
+      "prompt": "9am cool shaded walk from Xiaonanmen to Xiaotaoyuan Mosque, quiet heritage lanes",
       "engine": "offline-semantic",
       "latencyMs": 1,
       "parsed": {
         "mode": "shade",
         "dateStr": "2026-07-15",
         "minutesOfDay": 540,
-        "originPoiId": "waibaidu_bridge",
-        "destPoiId": "guangdong_roastery",
+        "originPoiId": "xiaonanmen_metro",
+        "destPoiId": "xiaotaoyuan_mosque",
         "weights": {
           "light": 2,
           "crowd": 2.7,
@@ -208,7 +208,7 @@
     {
       "id": "EN04_sunset_golden_stroll",
       "lang": "en",
-      "prompt": "Golden hour warm sun stroll at 15:20 to Rockbund",
+      "prompt": "Golden hour warm sun stroll at 15:20 to Wenmiao",
       "engine": "offline-semantic",
       "latencyMs": 1,
       "parsed": {
@@ -216,7 +216,7 @@
         "dateStr": "2026-07-15",
         "minutesOfDay": 920,
         "originPoiId": null,
-        "destPoiId": "rockbund_lyceum",
+        "destPoiId": "wenmiao_menghua",
         "weights": {
           "light": 2,
           "crowd": 1.9,
@@ -230,7 +230,7 @@
     {
       "id": "EN05_detour_limit_4min",
       "lang": "en",
-      "prompt": "Very hot summer walk at 15:00 to Fuzhou books, avoid crowds, max 4 min detour",
+      "prompt": "Very hot summer walk at 15:00 to Qiaojia Jiujianlou, avoid crowds, max 4 min detour",
       "engine": "offline-semantic",
       "latencyMs": 1,
       "parsed": {
@@ -238,11 +238,11 @@
         "dateStr": "2026-07-15",
         "minutesOfDay": 900,
         "originPoiId": null,
-        "destPoiId": "fuzhou_guji",
+        "destPoiId": "xuguangqi_jiujianlou",
         "weights": {
           "light": 2.9,
           "crowd": 2.7,
-          "charm": 1.55,
+          "charm": 1.1,
           "maxDetourPct": 20
         }
       },

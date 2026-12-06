@@ -98,8 +98,8 @@ const EMPTY_FC: GeoJSON.FeatureCollection = {
   features: [],
 };
 
-const FALLBACK_ORIGIN: [number, number] = [121.48596, 31.24103];
-const FALLBACK_DEST: [number, number] = [121.48075, 31.23645];
+const FALLBACK_ORIGIN: [number, number] = [121.4864, 31.2244];
+const FALLBACK_DEST: [number, number] = [121.493505, 31.218154];
 
 function getInitialMotionTier(): MotionTier {
   if (typeof window !== 'undefined' && window.matchMedia) {
@@ -537,7 +537,7 @@ export default function App() {
   }, [data, destNodeId]);
 
   const originName = useMemo(() => {
-    if (!data) return lang === 'zh' ? '外滩陈毅广场' : 'Chen Yi Square';
+    if (!data) return lang === 'zh' ? '豫园南缘路口' : 'South Yuyuan Edge';
     if (originPoiId) {
       const p = data.poiById.get(originPoiId);
       if (p) return lang === 'zh' ? p.nameZh : p.nameEn;
@@ -546,7 +546,7 @@ export default function App() {
   }, [data, originPoiId, originCoord, originNodeId, lang]);
 
   const destName = useMemo(() => {
-    if (!data) return lang === 'zh' ? '福州路古籍书店' : 'Fuzhou Rd Books';
+    if (!data) return lang === 'zh' ? '小南门警钟楼' : 'Xiaonanmen Bell Tower';
     if (destPoiId) {
       const p = data.poiById.get(destPoiId);
       if (p) return lang === 'zh' ? p.nameZh : p.nameEn;
@@ -736,7 +736,7 @@ export default function App() {
           ? comparison.matchedPois[0]?.streetZh
           : comparison.matchedPois[0]?.streetEn) ||
         comparison.recommended.streetSegments[0]?.[lang === 'zh' ? 'nameZh' : 'nameEn'] ||
-        (lang === 'zh' ? '滇池路' : 'Dianchi Rd');
+        (lang === 'zh' ? '乔家路' : 'Qiaojia Rd');
       setWalkStreetName(initialStreet);
 
       engine?.setScene(startOnMainStrip ? 'sun-crowd' : 'shaded-alley', true);
@@ -1391,15 +1391,15 @@ export default function App() {
                   ? '街区地理数据加载失败'
                   : 'District dataset failed to load'
                 : lang === 'zh'
-                  ? '正在载入外滩源历史街区三维建筑与步行路网'
-                  : 'Loading Shanghai Bund-Origin 3D buildings & road graph'}
+                  ? '正在载入上海老城厢秘巷三维建筑与步行路网'
+                  : 'Loading Hidden Old City Shanghai 3D buildings & alley graph'}
             </h1>
             <p className="app-loading-sub">
               {loadError
                 ? loadError
                 : lang === 'zh'
-                  ? '665 栋真实 OSM 建筑轮廓 / 2,256 条细分人行边离线加载中'
-                  : '665 real OSM footprints and 2,256 subdivided pedestrian edges'}
+                  ? '886 栋真实 OSM 建筑轮廓 / 3,975 条细分老城巷道离线加载中'
+                  : '886 real OSM footprints and 3,975 subdivided Old City alley edges'}
             </p>
           </div>
         </div>

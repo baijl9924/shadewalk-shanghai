@@ -2,10 +2,10 @@ import type { LightSpecification, StyleSpecification } from 'maplibre-gl';
 import type { Lang, SolarState, WalkMode } from '../types';
 
 export const MAP_INITIAL_CAMERA = {
-  center: [121.4836, 31.2398] as [number, number],
-  zoom: 16.05,
-  pitch: 50,
-  bearing: -14,
+  center: [121.4895, 31.2192] as [number, number],
+  zoom: 15.85,
+  pitch: 48,
+  bearing: -8,
 } as const;
 
 export const MAP_PALETTE = {
@@ -175,7 +175,7 @@ export function createOfflineBundStyle(args: {
 
   return {
     version: 8,
-    name: lang === 'zh' ? '弄影漫游·外滩花岗岩离线制图' : 'ShadeWalk Shanghai Offline Architectural Granite',
+    name: lang === 'zh' ? '弄影漫游·上海老城厢秘巷离线制图' : 'ShadeWalk Old City Shanghai Offline Cartography',
     metadata: {
       offline: true,
       lang,

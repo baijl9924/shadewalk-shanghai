@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-06T07:25:17.878Z",
+  "generatedAt": "2026-12-06T11:46:53.146Z",
   "allUnitTestsPassed": true,
   "unitTests": [
     {
@@ -53,11 +53,11 @@
     }
   ],
   "heightSourceSensitivity": {
-    "totalBuildings": 665,
-    "explicitOsmBuildings": 317,
-    "explicitOsmPct": 47.7,
-    "estimatedFootprintBuildings": 348,
-    "estimatedFootprintPct": 52.3,
+    "totalBuildings": 886,
+    "explicitOsmBuildings": 262,
+    "explicitOsmPct": 29.6,
+    "estimatedFootprintBuildings": 624,
+    "estimatedFootprintPct": 70.4,
     "scenarios": [
       {
         "scenario": "summer_1430_shade",
@@ -68,19 +68,19 @@
           "altitudeDeg": 55.3,
           "azimuthDeg": 263.1
         },
-        "networkBestShadowPct_all665": 42,
-        "networkBestShadowPct_explicit317Only": 27.1,
-        "networkBestShadowPct_estimatedMinus20Pct": 41.2,
-        "networkBestShadowPct_estimatedPlus20Pct": 42.8,
-        "asymmetricSidewalkEdgePct": 25,
-        "edgeShadowMAE_pp_estimatedMinus20Pct": 0.75,
-        "edgeShadowMAE_pp_estimatedPlus20Pct": 0.89,
-        "edgeShadowMAE_pp_explicitOnlyVsAll": 13.34,
+        "networkBestShadowPct_all665": 22.4,
+        "networkBestShadowPct_explicit317Only": 9.8,
+        "networkBestShadowPct_estimatedMinus20Pct": 21.6,
+        "networkBestShadowPct_estimatedPlus20Pct": 23,
+        "asymmetricSidewalkEdgePct": 20.6,
+        "edgeShadowMAE_pp_estimatedMinus20Pct": 0.68,
+        "edgeShadowMAE_pp_estimatedPlus20Pct": 0.62,
+        "edgeShadowMAE_pp_explicitOnlyVsAll": 12.4,
         "groupedErrorBreakdown": {
-          "explicitAdjacentEdgesCount": 1620,
-          "explicitAdjacentEdges_pm20MAE_pp": 1,
-          "estimatedDominatedEdgesCount": 636,
-          "estimatedDominatedEdges_pm20MAE_pp": 0.37
+          "explicitAdjacentEdgesCount": 1650,
+          "explicitAdjacentEdges_pm20MAE_pp": 0.72,
+          "estimatedDominatedEdgesCount": 2325,
+          "estimatedDominatedEdges_pm20MAE_pp": 0.6
         }
       },
       {
@@ -92,19 +92,19 @@
           "altitudeDeg": 30.41,
           "azimuthDeg": 207
         },
-        "networkBestShadowPct_all665": 53.2,
-        "networkBestShadowPct_explicit317Only": 36.7,
-        "networkBestShadowPct_estimatedMinus20Pct": 51.6,
-        "networkBestShadowPct_estimatedPlus20Pct": 54.4,
-        "asymmetricSidewalkEdgePct": 16.2,
-        "edgeShadowMAE_pp_estimatedMinus20Pct": 1.63,
-        "edgeShadowMAE_pp_estimatedPlus20Pct": 1.24,
-        "edgeShadowMAE_pp_explicitOnlyVsAll": 15.1,
+        "networkBestShadowPct_all665": 26.5,
+        "networkBestShadowPct_explicit317Only": 12.4,
+        "networkBestShadowPct_estimatedMinus20Pct": 24.1,
+        "networkBestShadowPct_estimatedPlus20Pct": 28.6,
+        "asymmetricSidewalkEdgePct": 20.5,
+        "edgeShadowMAE_pp_estimatedMinus20Pct": 2.28,
+        "edgeShadowMAE_pp_estimatedPlus20Pct": 2.14,
+        "edgeShadowMAE_pp_explicitOnlyVsAll": 13.54,
         "groupedErrorBreakdown": {
-          "explicitAdjacentEdgesCount": 1620,
-          "explicitAdjacentEdges_pm20MAE_pp": 1.7,
-          "estimatedDominatedEdgesCount": 636,
-          "estimatedDominatedEdges_pm20MAE_pp": 0.76
+          "explicitAdjacentEdgesCount": 1650,
+          "explicitAdjacentEdges_pm20MAE_pp": 1.51,
+          "estimatedDominatedEdgesCount": 2325,
+          "estimatedDominatedEdges_pm20MAE_pp": 2.71
         }
       }
     ]

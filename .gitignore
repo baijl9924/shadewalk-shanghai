@@ -1,6 +1,7 @@
 node_modules/
 dist/
 scripts/bund_osm_raw.json
+scripts/oldcity_osm_raw.json
 .env
 .env.*
 *.log

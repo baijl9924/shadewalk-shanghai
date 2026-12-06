@@ -80,9 +80,9 @@ export interface ControlDrawerProps {
 }
 
 const COMPACT_PRESET_LABELS: Record<string, { zh: string; en: string }> = {
-  'bund-to-fuzhou': { zh: '外滩→古籍书店', en: 'Bund→Books' },
-  'nanjing-to-rockbund': { zh: '南京路→外滩源', en: 'Nanjing→Rockbund' },
-  'waibaidu-to-guangdong': { zh: '外白渡→老洋行', en: 'Bridge→Coffee' },
+  'yuyuan-edge-to-qingxin': { zh: '九间楼→清心堂', en: 'Qiaojia→Church' },
+  'xiaonanmen-to-xiaotaoyuan': { zh: '警钟楼→小桃园', en: 'Tower→Mosque' },
+  'laoximen-to-shuyinlou': { zh: '文庙→书隐楼', en: 'Wenmiao→Library' },
 };
 
 function formatPresetTabLabel(preset: CorridorPreset, lang: Lang): string {
@@ -168,7 +168,7 @@ export const ControlDrawer = React.memo(function ControlDrawer({
   const detourMin = comparison ? comparison.detourMinutes : 0;
 
   const heroPoi = comparison?.matchedPois?.[0] ?? null;
-  const heroMedia = getHeritageMedia(heroPoi?.id ?? 'dianchi_canyon');
+  const heroMedia = getHeritageMedia(heroPoi?.id ?? 'xuguangqi_jiujianlou');
 
   // Natural conversational shuorenhua headline (zero robotic GIS metrics)
   const humanHeadline = comparison
@@ -290,8 +290,8 @@ export const ControlDrawer = React.memo(function ControlDrawer({
                 {heroPoi
                   ? `${heroPoi.yearBuilt || '1920s'} · ${lang === 'zh' ? heroPoi.streetZh : heroPoi.streetEn}`
                   : lang === 'zh'
-                    ? '上海外滩源历史街区'
-                    : 'Shanghai Bund-Origin'}
+                    ? '上海南市老城厢 700 年秘巷'
+                    : '700-Year Hidden Old City Shanghai'}
               </span>
               <h2 className="drawer-hero-title">
                 {originName} → {destName}
@@ -580,8 +580,8 @@ export const ControlDrawer = React.memo(function ControlDrawer({
                     onChange={(e) => setPromptText(e.target.value)}
                     placeholder={
                       lang === 'zh'
-                        ? '告诉我你想怎么走，如“带父母避晒去福州路书店”'
-                        : 'Describe your walk, e.g. "shaded walk to Fuzhou books"'
+                        ? '告诉我你想怎么走，如“带父母避晒穿九间楼去警钟楼”'
+                        : 'Describe your walk, e.g. "shaded Ming-Qing lanes to Bell Tower"'
                     }
                     data-testid="intent-input"
                   />

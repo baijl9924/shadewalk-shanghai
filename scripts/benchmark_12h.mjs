@@ -11,8 +11,8 @@ const DATA_DIR = path.join(ROOT, 'public', 'data');
 const DOCS_DIR = path.join(ROOT, 'docs');
 fs.mkdirSync(DOCS_DIR, { recursive: true });
 
-const SHANGHAI_LAT = 31.2380;
-const SHANGHAI_LON = 121.4855;
+const SHANGHAI_LAT = 31.2188;
+const SHANGHAI_LON = 121.4898;
 const M_PER_LAT = 111320;
 const RAD_TO_DEG = 180 / Math.PI;
 const DEG_TO_RAD = Math.PI / 180;
@@ -32,39 +32,39 @@ const DEFAULT_WEIGHTS = {
 
 const OD_PAIRS = [
   {
-    id: 'bund-to-fuzhou',
-    labelZh: '外滩陈毅广场 → 福州路古籍书店',
-    labelEn: 'Chen Yi Square → Fuzhou Rd Books',
-    originId: 'bund_chenyi',
-    destId: 'fuzhou_guji',
+    id: 'yuyuan-edge-to-belltower',
+    labelZh: '豫园南缘路口 → 小南门警钟楼（穿天灯弄·九间楼）',
+    labelEn: 'South Yuyuan Edge → Xiaonanmen Bell Tower',
+    originId: 'henan_fuxing_gate',
+    destId: 'xiaonanmen_belltower',
   },
   {
-    id: 'nanjing-to-rockbund',
-    labelZh: '南京东路地铁口 → 圆明园路兰心大楼',
-    labelEn: 'East Nanjing Metro → Rockbund Lyceum',
-    originId: 'nanjing_east_metro',
-    destId: 'rockbund_lyceum',
+    id: 'laoximen-to-qingxin',
+    labelZh: '老西门路口 → 清心堂红砖老教堂（穿梦花街·尚文路）',
+    labelEn: 'Laoximen Gate → Qingxin Gothic Church',
+    originId: 'laoximen_gate',
+    destId: 'qingxin_church',
   },
   {
-    id: 'waibaidu-to-guangdong',
-    labelZh: '外白渡桥南堍 → 广东路洋行咖啡角',
-    labelEn: 'Waibaidu Bridge → Guangdong Coffee',
-    originId: 'waibaidu_bridge',
-    destId: 'guangdong_roastery',
+    id: 'xiaonanmen-to-xiaotaoyuan',
+    labelZh: '小南门地铁口 → 小桃园清真寺（穿也是园弄·书隐楼）',
+    labelEn: 'Xiaonanmen Metro → Xiaotaoyuan Mosque',
+    originId: 'xiaonanmen_metro',
+    destId: 'xiaotaoyuan_mosque',
   },
   {
-    id: 'bund-to-hankou',
-    labelZh: '外滩陈毅广场 → 汉口路申报馆旧址',
-    labelEn: 'Chen Yi Square → Former Shun Pao HQ',
-    originId: 'bund_chenyi',
-    destId: 'hankou_shunpao',
+    id: 'laoximen-to-shuyinlou',
+    labelZh: '老西门路口 → 天灯弄书隐楼（穿文庙·净土街）',
+    labelEn: 'Laoximen Gate → Shuyinlou Library',
+    originId: 'laoximen_gate',
+    destId: 'shuyinlou_tiandeng',
   },
   {
-    id: 'nanjing-to-metropole',
-    labelZh: '南京东路地铁口 → 江西中路福州路弧形转角',
-    labelEn: 'East Nanjing Metro → Metropole Curves',
-    originId: 'nanjing_east_metro',
-    destId: 'metropole_corner',
+    id: 'yuyuan-edge-to-qingxin',
+    labelZh: '豫园南缘路口 → 蓬莱路清心堂（穿凝和路·先棉祠）',
+    labelEn: 'South Yuyuan Edge → Penglai Qingxin Church',
+    originId: 'henan_fuxing_gate',
+    destId: 'qingxin_church',
   },
 ];
 

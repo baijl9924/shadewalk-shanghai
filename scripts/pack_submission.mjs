@@ -17,7 +17,7 @@ const FORBIDDEN = [
 ];
 const TEXT_EXTS = new Set(['.ts', '.tsx', '.js', '.mjs', '.json', '.geojson', '.md', '.html', '.css', '.bat', '.sh']);
 const EXCLUDE_DIRS = new Set(['node_modules', '.git', 'verification_output']);
-const EXCLUDE_FILES = new Set(['bund_osm_raw.json']);
+const EXCLUDE_FILES = new Set(['bund_osm_raw.json', 'oldcity_osm_raw.json']);
 
 const secretHits = [];
 function scanDir(dir) {
@@ -51,7 +51,7 @@ import os, zipfile
 root = r"""${ROOT}"""
 out_zip = r"""${ZIP_OUT}"""
 exclude_dirs = {'node_modules', '.git', 'verification_output'}
-exclude_files = {'bund_osm_raw.json'}
+exclude_files = {'bund_osm_raw.json', 'oldcity_osm_raw.json'}
 if os.path.exists(out_zip):
     os.remove(out_zip)
 count = 0
