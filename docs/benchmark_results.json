@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-06T05:56:19.510Z",
-  "benchmarkRunId": "sw-b583ac520cbf-mxbfhsid",
+  "generatedAt": "2026-12-06T06:29:13.726Z",
+  "benchmarkRunId": "sw-b583ac520cbf-mxbgo3tp",
   "dataVersionHash": "b583ac520cbf",
   "samplesFile": "docs/benchmark_samples.jsonl",
   "district": {
@@ -49,21 +49,21 @@
         "guardrailTriggerCount": 3,
         "shadowMs": {
           "mean": 3.19,
-          "p50": 1.98,
-          "p95": 7.09,
-          "max": 7.09
+          "p50": 3.14,
+          "p95": 6.29,
+          "max": 6.29
         },
         "routeMs": {
-          "mean": 0.41,
-          "p50": 0.37,
-          "p95": 0.96,
-          "max": 1.07
+          "mean": 0.43,
+          "p50": 0.36,
+          "p95": 1.04,
+          "max": 1.19
         },
         "totalMs": {
-          "mean": 3.6,
-          "p50": 2.55,
-          "p95": 7.56,
-          "max": 8.16
+          "mean": 3.62,
+          "p50": 3.54,
+          "p95": 6.74,
+          "max": 7.18
         }
       },
       "corridors": [
@@ -168,7 +168,7 @@
           "hour": "08:00",
           "altitudeDeg": 36,
           "azimuthDeg": 84.7,
-          "shadowComputeMs": 7.09,
+          "shadowComputeMs": 6.29,
           "avgRecShadowPct": 85.5,
           "avgBaseShadowPct": 48.1,
           "avgShadowDeltaPct": 37.4,
@@ -181,7 +181,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 1.0725000000000051,
+              "routeMs": 0.8930000000000007,
               "guardrailTriggered": false,
               "signature": "1bnxtpo",
               "baseLengthM": 1295,
@@ -200,7 +200,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.36990000000000123,
+              "routeMs": 0.31390000000000384,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -219,7 +219,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.4788000000000068,
+              "routeMs": 0.45810000000000173,
               "guardrailTriggered": false,
               "signature": "m1wgeg",
               "baseLengthM": 1349,
@@ -238,7 +238,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.5405000000000086,
+              "routeMs": 0.5069000000000017,
               "guardrailTriggered": false,
               "signature": "g139ue",
               "baseLengthM": 1214,
@@ -257,7 +257,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.27710000000000434,
+              "routeMs": 0.22690000000000055,
               "guardrailTriggered": false,
               "signature": "nzpf2a",
               "baseLengthM": 592,
@@ -280,7 +280,7 @@
           "hour": "09:00",
           "altitudeDeg": 48.81,
           "azimuthDeg": 92.2,
-          "shadowComputeMs": 5.18,
+          "shadowComputeMs": 4.64,
           "avgRecShadowPct": 83.9,
           "avgBaseShadowPct": 44,
           "avgShadowDeltaPct": 39.9,
@@ -293,7 +293,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 0.8217999999999961,
+              "routeMs": 1.1280000000000001,
               "guardrailTriggered": false,
               "signature": "1bnxtpo",
               "baseLengthM": 1295,
@@ -312,7 +312,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.23810000000000286,
+              "routeMs": 0.9213999999999913,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -331,7 +331,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.3148999999999944,
+              "routeMs": 1.0408000000000044,
               "guardrailTriggered": false,
               "signature": "m1wgeg",
               "baseLengthM": 1349,
@@ -350,7 +350,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.43080000000000496,
+              "routeMs": 0.6633999999999958,
               "guardrailTriggered": false,
               "signature": "1etygdk",
               "baseLengthM": 1214,
@@ -369,7 +369,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.21509999999999252,
+              "routeMs": 0.231899999999996,
               "guardrailTriggered": false,
               "signature": "nzpf2a",
               "baseLengthM": 592,
@@ -392,7 +392,7 @@
           "hour": "10:00",
           "altitudeDeg": 61.52,
           "azimuthDeg": 102.4,
-          "shadowComputeMs": 4.64,
+          "shadowComputeMs": 3.42,
           "avgRecShadowPct": 74.6,
           "avgBaseShadowPct": 32,
           "avgShadowDeltaPct": 42.6,
@@ -405,7 +405,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 0.9632000000000005,
+              "routeMs": 0.4095000000000084,
               "guardrailTriggered": false,
               "signature": "4zoqf8",
               "baseLengthM": 1295,
@@ -424,7 +424,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.29749999999999943,
+              "routeMs": 0.25849999999999795,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -443,7 +443,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.4147999999999996,
+              "routeMs": 0.3101000000000056,
               "guardrailTriggered": false,
               "signature": "1ii5h3q",
               "baseLengthM": 1349,
@@ -462,7 +462,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.4309999999999974,
+              "routeMs": 0.3615999999999957,
               "guardrailTriggered": false,
               "signature": "cqcbhe",
               "baseLengthM": 1214,
@@ -481,7 +481,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.2026000000000039,
+              "routeMs": 0.15390000000000725,
               "guardrailTriggered": false,
               "signature": "nzpf2a",
               "baseLengthM": 592,
@@ -504,7 +504,7 @@
           "hour": "11:00",
           "altitudeDeg": 73.45,
           "azimuthDeg": 122,
-          "shadowComputeMs": 3.49,
+          "shadowComputeMs": 3.45,
           "avgRecShadowPct": 71.1,
           "avgBaseShadowPct": 21.4,
           "avgShadowDeltaPct": 49.7,
@@ -517,7 +517,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 0.48049999999999216,
+              "routeMs": 0.4321000000000055,
               "guardrailTriggered": false,
               "signature": "4zoqf8",
               "baseLengthM": 1295,
@@ -536,7 +536,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.2691000000000088,
+              "routeMs": 0.2441999999999922,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -555,7 +555,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.32089999999999463,
+              "routeMs": 0.3091000000000008,
               "guardrailTriggered": false,
               "signature": "1ii5h3q",
               "baseLengthM": 1349,
@@ -574,7 +574,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.48160000000000025,
+              "routeMs": 0.4341000000000008,
               "guardrailTriggered": false,
               "signature": "xx343f",
               "baseLengthM": 1214,
@@ -593,7 +593,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.36879999999999313,
+              "routeMs": 0.17829999999999302,
               "guardrailTriggered": false,
               "signature": "nzpf2a",
               "baseLengthM": 592,
@@ -616,7 +616,7 @@
           "hour": "12:00",
           "altitudeDeg": 80.36,
           "azimuthDeg": 179.6,
-          "shadowComputeMs": 4.03,
+          "shadowComputeMs": 4.99,
           "avgRecShadowPct": 46,
           "avgBaseShadowPct": 11.3,
           "avgShadowDeltaPct": 34.7,
@@ -629,7 +629,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 0.5959000000000003,
+              "routeMs": 0.9772999999999996,
               "guardrailTriggered": false,
               "signature": "1ib73pc",
               "baseLengthM": 1295,
@@ -648,7 +648,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.2546000000000106,
+              "routeMs": 0.27599999999999625,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -667,7 +667,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.3430000000000035,
+              "routeMs": 0.36299999999999955,
               "guardrailTriggered": false,
               "signature": "186bl4e",
               "baseLengthM": 1349,
@@ -686,7 +686,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.3633999999999986,
+              "routeMs": 0.3545999999999907,
               "guardrailTriggered": false,
               "signature": "3vbgnj",
               "baseLengthM": 1214,
@@ -705,7 +705,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.31579999999999586,
+              "routeMs": 0.24609999999999843,
               "guardrailTriggered": false,
               "signature": "nzpf2a",
               "baseLengthM": 592,
@@ -728,7 +728,7 @@
           "hour": "13:00",
           "altitudeDeg": 73.54,
           "azimuthDeg": 237.7,
-          "shadowComputeMs": 1.98,
+          "shadowComputeMs": 1.64,
           "avgRecShadowPct": 57.4,
           "avgBaseShadowPct": 11.7,
           "avgShadowDeltaPct": 45.7,
@@ -741,7 +741,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 0.8742000000000019,
+              "routeMs": 0.3821000000000083,
               "guardrailTriggered": false,
               "signature": "o3lbqw",
               "baseLengthM": 1295,
@@ -760,7 +760,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.3123999999999967,
+              "routeMs": 0.2195999999999998,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -779,7 +779,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.42190000000000794,
+              "routeMs": 0.33789999999999054,
               "guardrailTriggered": false,
               "signature": "yhqey4",
               "baseLengthM": 1349,
@@ -798,7 +798,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.3871999999999929,
+              "routeMs": 0.3404000000000025,
               "guardrailTriggered": false,
               "signature": "1czt4bp",
               "baseLengthM": 1214,
@@ -817,7 +817,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.2458999999999918,
+              "routeMs": 0.21280000000000143,
               "guardrailTriggered": false,
               "signature": "nzpf2a",
               "baseLengthM": 592,
@@ -840,7 +840,7 @@
           "hour": "14:00",
           "altitudeDeg": 61.62,
           "azimuthDeg": 257.4,
-          "shadowComputeMs": 1.66,
+          "shadowComputeMs": 1.56,
           "avgRecShadowPct": 48.6,
           "avgBaseShadowPct": 13.9,
           "avgShadowDeltaPct": 34.7,
@@ -853,7 +853,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 0.43779999999999575,
+              "routeMs": 0.41150000000000375,
               "guardrailTriggered": false,
               "signature": "o3lbqw",
               "baseLengthM": 1295,
@@ -872,7 +872,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.22849999999999682,
+              "routeMs": 0.2278999999999911,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -891,7 +891,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.3182999999999936,
+              "routeMs": 0.3064999999999998,
               "guardrailTriggered": false,
               "signature": "69bci",
               "baseLengthM": 1349,
@@ -910,7 +910,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.3748999999999967,
+              "routeMs": 0.35540000000000305,
               "guardrailTriggered": false,
               "signature": "1czt4bp",
               "baseLengthM": 1214,
@@ -929,7 +929,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.23799999999999955,
+              "routeMs": 0.22329999999999472,
               "guardrailTriggered": false,
               "signature": "nzpf2a",
               "baseLengthM": 592,
@@ -952,7 +952,7 @@
           "hour": "15:00",
           "altitudeDeg": 48.91,
           "azimuthDeg": 267.7,
-          "shadowComputeMs": 1.75,
+          "shadowComputeMs": 2.26,
           "avgRecShadowPct": 62.1,
           "avgBaseShadowPct": 32.4,
           "avgShadowDeltaPct": 29.8,
@@ -965,7 +965,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 0.4543999999999926,
+              "routeMs": 0.9896999999999991,
               "guardrailTriggered": false,
               "signature": "51jiqn",
               "baseLengthM": 1295,
@@ -984,7 +984,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.2150000000000034,
+              "routeMs": 0.28890000000001237,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -1003,7 +1003,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.30580000000000496,
+              "routeMs": 0.3751000000000033,
               "guardrailTriggered": false,
               "signature": "1uevbte",
               "baseLengthM": 1349,
@@ -1022,7 +1022,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.32670000000001664,
+              "routeMs": 0.36590000000001055,
               "guardrailTriggered": false,
               "signature": "g139ue",
               "baseLengthM": 1214,
@@ -1041,7 +1041,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.40800000000001546,
+              "routeMs": 0.4562999999999988,
               "guardrailTriggered": true,
               "signature": "1od5axk",
               "baseLengthM": 592,
@@ -1064,7 +1064,7 @@
           "hour": "16:00",
           "altitudeDeg": 36.09,
           "azimuthDeg": 275.2,
-          "shadowComputeMs": 1.59,
+          "shadowComputeMs": 3.14,
           "avgRecShadowPct": 77.9,
           "avgBaseShadowPct": 54.5,
           "avgShadowDeltaPct": 23.5,
@@ -1077,7 +1077,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 0.3932000000000073,
+              "routeMs": 1.1866999999999734,
               "guardrailTriggered": false,
               "signature": "4ytvxz",
               "baseLengthM": 1295,
@@ -1096,7 +1096,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.19939999999999714,
+              "routeMs": 0.36310000000000286,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -1115,7 +1115,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.35540000000000305,
+              "routeMs": 0.4934000000000083,
               "guardrailTriggered": false,
               "signature": "1cpo1r5",
               "baseLengthM": 1349,
@@ -1134,7 +1134,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.342899999999986,
+              "routeMs": 0.3774999999999977,
               "guardrailTriggered": false,
               "signature": "149pd4e",
               "baseLengthM": 1214,
@@ -1153,7 +1153,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.37010000000000787,
+              "routeMs": 0.39749999999997954,
               "guardrailTriggered": true,
               "signature": "1kldkxm",
               "baseLengthM": 592,
@@ -1176,7 +1176,7 @@
           "hour": "17:00",
           "altitudeDeg": 23.41,
           "azimuthDeg": 281.9,
-          "shadowComputeMs": 1.74,
+          "shadowComputeMs": 1.8,
           "avgRecShadowPct": 87.4,
           "avgBaseShadowPct": 75.1,
           "avgShadowDeltaPct": 12.3,
@@ -1189,7 +1189,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 0.9841000000000122,
+              "routeMs": 0.5492000000000132,
               "guardrailTriggered": false,
               "signature": "1ioe54j",
               "baseLengthM": 1295,
@@ -1208,7 +1208,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.4317000000000064,
+              "routeMs": 0.21869999999998413,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -1227,7 +1227,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.47059999999999036,
+              "routeMs": 0.333500000000015,
               "guardrailTriggered": false,
               "signature": "1lvtqwv",
               "baseLengthM": 1349,
@@ -1246,7 +1246,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.37119999999998754,
+              "routeMs": 0.34149999999999636,
               "guardrailTriggered": false,
               "signature": "12m14ve",
               "baseLengthM": 1214,
@@ -1265,7 +1265,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.4328000000000145,
+              "routeMs": 0.42020000000002256,
               "guardrailTriggered": true,
               "signature": "nzpf2a",
               "baseLengthM": 592,
@@ -1301,7 +1301,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 0.5834999999999866,
+              "routeMs": 0.6091999999999871,
               "guardrailTriggered": false,
               "signature": "yfajuz",
               "baseLengthM": 1295,
@@ -1320,7 +1320,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.23550000000000182,
+              "routeMs": 0.23089999999999122,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -1339,7 +1339,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.33960000000001855,
+              "routeMs": 0.3491999999999962,
               "guardrailTriggered": false,
               "signature": "1mkm3ir",
               "baseLengthM": 1349,
@@ -1358,7 +1358,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.2997000000000014,
+              "routeMs": 0.3026000000000124,
               "guardrailTriggered": false,
               "signature": "cqcbhe",
               "baseLengthM": 1214,
@@ -1377,7 +1377,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.3126000000000033,
+              "routeMs": 0.25729999999998654,
               "guardrailTriggered": false,
               "signature": "nzpf2a",
               "baseLengthM": 592,
@@ -1418,22 +1418,22 @@
         "avgDetourPct": 9.3,
         "guardrailTriggerCount": 0,
         "shadowMs": {
-          "mean": 3.41,
-          "p50": 3.6,
-          "p95": 4.97,
-          "max": 4.97
+          "mean": 3.39,
+          "p50": 3.52,
+          "p95": 4.87,
+          "max": 4.87
         },
         "routeMs": {
-          "mean": 0.54,
-          "p50": 0.38,
-          "p95": 1.48,
-          "max": 1.97
+          "mean": 0.57,
+          "p50": 0.41,
+          "p95": 1.13,
+          "max": 2.14
         },
         "totalMs": {
-          "mean": 3.95,
-          "p50": 3.98,
-          "p95": 5.43,
-          "max": 6.53
+          "mean": 3.96,
+          "p50": 4.11,
+          "p95": 5.61,
+          "max": 7.01
         }
       },
       "corridors": [
@@ -1538,7 +1538,7 @@
           "hour": "08:00",
           "altitudeDeg": 12.72,
           "azimuthDeg": 127.6,
-          "shadowComputeMs": 3.7,
+          "shadowComputeMs": 4.87,
           "avgRecShadowPct": 59,
           "avgBaseShadowPct": 71.2,
           "avgShadowDeltaPct": -12.2,
@@ -1551,7 +1551,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 1.4779999999999802,
+              "routeMs": 2.140699999999981,
               "guardrailTriggered": false,
               "signature": "1ceov7o",
               "baseLengthM": 1295,
@@ -1570,7 +1570,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.657100000000014,
+              "routeMs": 0.737700000000018,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -1589,7 +1589,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.37340000000000373,
+              "routeMs": 0.39860000000001605,
               "guardrailTriggered": false,
               "signature": "11ksz8m",
               "baseLengthM": 1349,
@@ -1608,7 +1608,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.39630000000002497,
+              "routeMs": 0.3949999999999818,
               "guardrailTriggered": false,
               "signature": "hg2tip",
               "baseLengthM": 1214,
@@ -1627,7 +1627,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.6088000000000022,
+              "routeMs": 0.5731000000000108,
               "guardrailTriggered": false,
               "signature": "l7l11j",
               "baseLengthM": 592,
@@ -1650,7 +1650,7 @@
           "hour": "09:00",
           "altitudeDeg": 22.13,
           "azimuthDeg": 138.1,
-          "shadowComputeMs": 4.56,
+          "shadowComputeMs": 3.84,
           "avgRecShadowPct": 53.2,
           "avgBaseShadowPct": 65,
           "avgShadowDeltaPct": -11.7,
@@ -1663,7 +1663,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 1.9682000000000244,
+              "routeMs": 1.5295999999999879,
               "guardrailTriggered": false,
               "signature": "1ceov7o",
               "baseLengthM": 1295,
@@ -1682,7 +1682,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.8730999999999938,
+              "routeMs": 0.7352999999999952,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -1701,7 +1701,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.7413999999999987,
+              "routeMs": 0.7253000000000043,
               "guardrailTriggered": false,
               "signature": "wto2vp",
               "baseLengthM": 1349,
@@ -1720,7 +1720,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.46800000000001774,
+              "routeMs": 0.4369000000000085,
               "guardrailTriggered": false,
               "signature": "hg2tip",
               "baseLengthM": 1214,
@@ -1739,7 +1739,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.2621000000000038,
+              "routeMs": 0.23619999999999663,
               "guardrailTriggered": false,
               "signature": "1arxk1d",
               "baseLengthM": 592,
@@ -1762,7 +1762,7 @@
           "hour": "10:00",
           "altitudeDeg": 29.58,
           "azimuthDeg": 151,
-          "shadowComputeMs": 3.67,
+          "shadowComputeMs": 4.69,
           "avgRecShadowPct": 35.9,
           "avgBaseShadowPct": 54.8,
           "avgShadowDeltaPct": -18.9,
@@ -1775,7 +1775,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 0.4947999999999979,
+              "routeMs": 0.9464999999999861,
               "guardrailTriggered": false,
               "signature": "w96kx7",
               "baseLengthM": 1295,
@@ -1794,7 +1794,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.28249999999999886,
+              "routeMs": 0.33269999999998845,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -1813,7 +1813,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.40620000000001255,
+              "routeMs": 0.4094000000000051,
               "guardrailTriggered": false,
               "signature": "1lvtqwv",
               "baseLengthM": 1349,
@@ -1832,7 +1832,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.3832000000000164,
+              "routeMs": 0.5046999999999855,
               "guardrailTriggered": false,
               "signature": "1fgzwk7",
               "baseLengthM": 1214,
@@ -1851,7 +1851,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.2680000000000007,
+              "routeMs": 0.2523000000000195,
               "guardrailTriggered": false,
               "signature": "1j8p0uq",
               "baseLengthM": 592,
@@ -1874,7 +1874,7 @@
           "hour": "11:00",
           "altitudeDeg": 34.27,
           "azimuthDeg": 166.3,
-          "shadowComputeMs": 4.97,
+          "shadowComputeMs": 4.53,
           "avgRecShadowPct": 30,
           "avgBaseShadowPct": 39.9,
           "avgShadowDeltaPct": -9.9,
@@ -1887,7 +1887,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 1.1142999999999859,
+              "routeMs": 0.8300999999999874,
               "guardrailTriggered": false,
               "signature": "1bnxtpo",
               "baseLengthM": 1295,
@@ -1906,7 +1906,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.3802000000000021,
+              "routeMs": 0.31980000000001496,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -1925,7 +1925,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.373800000000017,
+              "routeMs": 0.33910000000000196,
               "guardrailTriggered": false,
               "signature": "m1wgeg",
               "baseLengthM": 1349,
@@ -1944,7 +1944,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.34770000000000323,
+              "routeMs": 0.3348000000000013,
               "guardrailTriggered": false,
               "signature": "12m14ve",
               "baseLengthM": 1214,
@@ -1963,7 +1963,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.30709999999999127,
+              "routeMs": 0.2780999999999949,
               "guardrailTriggered": false,
               "signature": "ybn6ob",
               "baseLengthM": 592,
@@ -1986,7 +1986,7 @@
           "hour": "12:00",
           "altitudeDeg": 35.46,
           "azimuthDeg": 183.1,
-          "shadowComputeMs": 3.44,
+          "shadowComputeMs": 3.52,
           "avgRecShadowPct": 30.9,
           "avgBaseShadowPct": 40.6,
           "avgShadowDeltaPct": -9.7,
@@ -1999,7 +1999,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 0.5399000000000171,
+              "routeMs": 0.7989000000000033,
               "guardrailTriggered": false,
               "signature": "6s4vwi",
               "baseLengthM": 1295,
@@ -2018,7 +2018,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.23509999999998854,
+              "routeMs": 0.44239999999999213,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -2037,7 +2037,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.33749999999997726,
+              "routeMs": 0.9855000000000018,
               "guardrailTriggered": false,
               "signature": "1laufs5",
               "baseLengthM": 1349,
@@ -2056,7 +2056,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.4317000000000064,
+              "routeMs": 0.8842999999999961,
               "guardrailTriggered": false,
               "signature": "12m14ve",
               "baseLengthM": 1214,
@@ -2075,7 +2075,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.17210000000000036,
+              "routeMs": 0.26590000000001623,
               "guardrailTriggered": false,
               "signature": "ybn6ob",
               "baseLengthM": 592,
@@ -2098,7 +2098,7 @@
           "hour": "13:00",
           "altitudeDeg": 32.94,
           "azimuthDeg": 199.4,
-          "shadowComputeMs": 3.6,
+          "shadowComputeMs": 1.82,
           "avgRecShadowPct": 35,
           "avgBaseShadowPct": 49.9,
           "avgShadowDeltaPct": -15,
@@ -2111,7 +2111,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 0.9506999999999834,
+              "routeMs": 1.1324999999999932,
               "guardrailTriggered": false,
               "signature": "va0b6b",
               "baseLengthM": 1295,
@@ -2130,7 +2130,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.2067000000000121,
+              "routeMs": 0.23390000000000555,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -2149,7 +2149,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.8528999999999769,
+              "routeMs": 0.8140999999999963,
               "guardrailTriggered": false,
               "signature": "16x8po5",
               "baseLengthM": 1349,
@@ -2168,7 +2168,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.3866999999999905,
+              "routeMs": 0.3526999999999987,
               "guardrailTriggered": false,
               "signature": "17e6p5u",
               "baseLengthM": 1214,
@@ -2187,7 +2187,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.1938000000000102,
+              "routeMs": 0.20140000000000668,
               "guardrailTriggered": false,
               "signature": "ybn6ob",
               "baseLengthM": 592,
@@ -2210,7 +2210,7 @@
           "hour": "14:00",
           "altitudeDeg": 27.16,
           "azimuthDeg": 213.9,
-          "shadowComputeMs": 2.54,
+          "shadowComputeMs": 1.99,
           "avgRecShadowPct": 59.5,
           "avgBaseShadowPct": 68.2,
           "avgShadowDeltaPct": -8.8,
@@ -2223,7 +2223,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 1.6637000000000057,
+              "routeMs": 1.0483999999999867,
               "guardrailTriggered": false,
               "signature": "1qlzcsh",
               "baseLengthM": 1295,
@@ -2242,7 +2242,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.3060000000000116,
+              "routeMs": 0.23980000000000246,
               "guardrailTriggered": false,
               "signature": "l77abu",
               "baseLengthM": 631,
@@ -2261,7 +2261,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.8268999999999949,
+              "routeMs": 0.785899999999998,
               "guardrailTriggered": false,
               "signature": "1jcvg1r",
               "baseLengthM": 1349,
@@ -2280,7 +2280,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.37409999999999854,
+              "routeMs": 0.3778000000000077,
               "guardrailTriggered": false,
               "signature": "12m14ve",
               "baseLengthM": 1214,
@@ -2299,7 +2299,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.205600000000004,
+              "routeMs": 0.1932000000000187,
               "guardrailTriggered": false,
               "signature": "nzpf2a",
               "baseLengthM": 592,
@@ -2322,7 +2322,7 @@
           "hour": "15:00",
           "altitudeDeg": 18.91,
           "azimuthDeg": 225.9,
-          "shadowComputeMs": 2.06,
+          "shadowComputeMs": 2.09,
           "avgRecShadowPct": 71.8,
           "avgBaseShadowPct": 83.2,
           "avgShadowDeltaPct": -11.4,
@@ -2335,7 +2335,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 0.7502999999999815,
+              "routeMs": 0.4479000000000042,
               "guardrailTriggered": false,
               "signature": "1bnxtpo",
               "baseLengthM": 1295,
@@ -2354,7 +2354,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.7993999999999915,
+              "routeMs": 0.5542000000000087,
               "guardrailTriggered": false,
               "signature": "11dyl4k",
               "baseLengthM": 631,
@@ -2373,7 +2373,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.37460000000001514,
+              "routeMs": 0.3692000000000064,
               "guardrailTriggered": false,
               "signature": "m1wgeg",
               "baseLengthM": 1349,
@@ -2392,7 +2392,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.36099999999999,
+              "routeMs": 0.3643999999999892,
               "guardrailTriggered": false,
               "signature": "12m14ve",
               "baseLengthM": 1214,
@@ -2411,7 +2411,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.20120000000000005,
+              "routeMs": 0.23980000000000246,
               "guardrailTriggered": false,
               "signature": "nzpf2a",
               "baseLengthM": 592,
@@ -2434,7 +2434,7 @@
           "hour": "16:00",
           "altitudeDeg": 8.96,
           "azimuthDeg": 235.7,
-          "shadowComputeMs": 2.19,
+          "shadowComputeMs": 3.13,
           "avgRecShadowPct": 73.8,
           "avgBaseShadowPct": 86.9,
           "avgShadowDeltaPct": -13,
@@ -2447,7 +2447,7 @@
           "pairs": [
             {
               "pairId": "bund-to-fuzhou",
-              "routeMs": 0.39910000000000423,
+              "routeMs": 0.9879999999999995,
               "guardrailTriggered": false,
               "signature": "1bixlsc",
               "baseLengthM": 1295,
@@ -2466,7 +2466,7 @@
             },
             {
               "pairId": "nanjing-to-rockbund",
-              "routeMs": 0.5245999999999924,
+              "routeMs": 0.6248999999999967,
               "guardrailTriggered": false,
               "signature": "q4nkz3",
               "baseLengthM": 631,
@@ -2485,7 +2485,7 @@
             },
             {
               "pairId": "waibaidu-to-guangdong",
-              "routeMs": 0.33629999999999427,
+              "routeMs": 0.3891000000000133,
               "guardrailTriggered": false,
               "signature": "qdctsm",
               "baseLengthM": 1349,
@@ -2504,7 +2504,7 @@
             },
             {
               "pairId": "bund-to-hankou",
-              "routeMs": 0.3515999999999906,
+              "routeMs": 0.41149999999998954,
               "guardrailTriggered": false,
               "signature": "77tp6y",
               "baseLengthM": 1214,
@@ -2523,7 +2523,7 @@
             },
             {
               "pairId": "nanjing-to-metropole",
-              "routeMs": 0.1817000000000064,
+              "routeMs": 0.23589999999998668,
               "guardrailTriggered": false,
               "signature": "1od5axk",
               "baseLengthM": 592,
@@ -2546,5 +2546,5 @@
     }
   },
   "samplesCount": 100,
-  "samplesSha256": "74dbef8c2dc3c635"
+  "samplesSha256": "6d8ad8596c7e4240"
 }

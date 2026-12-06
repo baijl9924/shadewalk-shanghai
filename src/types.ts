@@ -195,3 +195,50 @@ export interface AiIntentResponse {
   summaryZh: string;
   summaryEn: string;
 }
+
+export interface LiveWeatherData {
+  live: boolean;
+  cached?: boolean;
+  fetchedAt: string;
+  sources: string[];
+  districtZh: string;
+  districtEn: string;
+  conditionZh: string;
+  conditionEn: string;
+  tempC: number | null;
+  feelsLikeC: number | null;
+  humidityPct: number | null;
+  windZh: string | null;
+  cloudCoverPct: number | null;
+  directRadiationWm2: number | null;
+  uvIndex: number | null;
+  precipitationMm: number | null;
+  glareLevel: 'high' | 'moderate' | 'overcast' | 'rain' | 'offline';
+  suggestedMode: WalkMode;
+  suggestedWeights: RouteWeights;
+  adviceZh: string;
+  adviceEn: string;
+}
+
+export interface LiveAmapShop {
+  id: string;
+  name: string;
+  address: string;
+  lon: number;
+  lat: number;
+  category: 'coffee' | 'bookstore' | 'tea' | 'culture';
+  rating: string | null;
+  cost: string | null;
+  opentimeToday: string | null;
+  tags: string[];
+  isIndependent: boolean;
+  distanceM: number;
+}
+
+export interface LiveRouteBriefResponse {
+  engine: 'live-llm' | 'offline-template';
+  modelName?: string;
+  latencyMs: number;
+  guideZh: string;
+  guideEn: string;
+}

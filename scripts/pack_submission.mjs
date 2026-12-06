@@ -9,9 +9,11 @@ const ZIP_OUT = path.resolve(ROOT, '../shadewalk-shanghai-submission.zip');
 
 const FORBIDDEN = [
   /oc_sk_[A-Za-z0-9_]+/,
+  /sk-ws-[A-Za-z0-9._\-]+/,
   /sk-[A-Za-z0-9]{20,}/,
   /AIza[0-9A-Za-z\-_]{35}/,
   /ghp_[A-Za-z0-9]{30,}/,
+  /(?:AMAP_WEB_KEY|QWEATHER_API_KEY|DASHSCOPE_API_KEY)\s*=\s*['"][A-Za-z0-9._\-]{16,}['"]/,
 ];
 const TEXT_EXTS = new Set(['.ts', '.tsx', '.js', '.mjs', '.json', '.geojson', '.md', '.html', '.css', '.bat', '.sh']);
 const EXCLUDE_DIRS = new Set(['node_modules', '.git', 'verification_output']);

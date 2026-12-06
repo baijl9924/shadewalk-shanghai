@@ -1,15 +1,18 @@
 import React from 'react';
 import {
   Box,
+  CloudRain,
+  CloudSun,
   Download,
   ImageDown,
   Languages,
   ShieldCheck,
   Sparkles,
+  Sun,
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import type { Lang, MotionTier, WalkMode } from '../types';
+import type { Lang, LiveWeatherData, MotionTier, WalkMode } from '../types';
 
 export interface TopBarProps {
   lang: Lang;
@@ -18,6 +21,8 @@ export interface TopBarProps {
   motionTier: MotionTier;
   soundEnabled: boolean;
   exportDisabled?: boolean;
+  liveWeather?: LiveWeatherData | null;
+  onApplyWeatherWeights?: () => void;
   onToggleLang: () => void;
   onToggle3D: () => void;
   onCycleMotionTier: () => void;
@@ -71,6 +76,8 @@ export const TopBar = React.memo(function TopBar({
   motionTier,
   soundEnabled,
   exportDisabled = false,
+  liveWeather = null,
+  onApplyWeatherWeights,
   onToggleLang,
   onToggle3D,
   onCycleMotionTier,
@@ -83,23 +90,51 @@ export const TopBar = React.memo(function TopBar({
 
   return (
     <header className="topbar-layer" role="banner">
-      <div className="topbar-brand drafting-glass">
-        <div className="brand-mark">{BRAND_MARK_SVG}</div>
-        <div className="brand-text">
-          <div className="brand-name-row">
-            <span className="brand-title">
-              {lang === 'zh' ? '弄影漫游' : 'ShadeWalk Shanghai'}
-            </span>
-            <span className="brand-en">
-              {lang === 'zh' ? 'ShadeWalk Shanghai' : '弄影漫游'}
+      <div className="topbar-left-group">
+        <div className="topbar-brand drafting-glass">
+          <div className="brand-mark">{BRAND_MARK_SVG}</div>
+          <div className="brand-text">
+            <div className="brand-name-row">
+              <span className="brand-title">
+                {lang === 'zh' ? '弄影漫游' : 'ShadeWalk Shanghai'}
+              </span>
+              <span className="brand-en">
+                {lang === 'zh' ? 'ShadeWalk Shanghai' : '弄影漫游'}
+              </span>
+            </div>
+            <span className="brand-district">
+              {lang === 'zh'
+                ? '外滩源 / 四川中路 / 福州路历史街区'
+                : 'Bund-Origin / Sichuan Rd / Fuzhou Rd'}
             </span>
           </div>
-          <span className="brand-district">
-            {lang === 'zh'
-              ? '外滩源 / 四川中路 / 福州路历史街区'
-              : 'Bund-Origin / Sichuan Rd / Fuzhou Rd'}
-          </span>
         </div>
+
+        {liveWeather?.live ? (
+          <button
+            type="button"
+            className={`weather-pill drafting-glass tactile-btn is-${liveWeather.glareLevel}`}
+            onClick={onApplyWeatherWeights}
+            data-testid="live-weather-pill"
+            title={lang === 'zh' ? `${liveWeather.adviceZh}（点击一键同步实时气象调权）` : `${liveWeather.adviceEn} (Click to apply weather weights)`}
+          >
+            {liveWeather.glareLevel === 'rain' ? (
+              <CloudRain size={13.5} strokeWidth={2} />
+            ) : liveWeather.glareLevel === 'overcast' ? (
+              <CloudSun size={13.5} strokeWidth={2} />
+            ) : (
+              <Sun size={13.5} strokeWidth={2} />
+            )}
+            <span className="weather-pill-text tabular-nums">
+              {lang === 'zh'
+                ? `黄浦 ${liveWeather.tempC ?? '--'}°C ${liveWeather.conditionZh}${liveWeather.directRadiationWm2 != null ? ` · 直射 ${liveWeather.directRadiationWm2}W/m²` : ''}${liveWeather.uvIndex != null ? ` · UV ${liveWeather.uvIndex}` : ''}`
+                : `Huangpu ${liveWeather.tempC ?? '--'}°C ${liveWeather.conditionEn}${liveWeather.directRadiationWm2 != null ? ` · ${liveWeather.directRadiationWm2}W/m²` : ''}${liveWeather.uvIndex != null ? ` · UV ${liveWeather.uvIndex}` : ''}`}
+            </span>
+            <span className="weather-pill-cta">
+              {lang === 'zh' ? '同步调权' : 'Sync'}
+            </span>
+          </button>
+        ) : null}
       </div>
 
       <nav

@@ -5,6 +5,9 @@ import type {
   CorridorPreset,
   CuratedPoi,
   Lang,
+  LiveAmapShop,
+  LiveRouteBriefResponse,
+  LiveWeatherData,
   MotionTier,
   RoadGraphData,
   RouteWeights,
@@ -181,6 +184,11 @@ export default function App() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [liveLlmConfigured, setLiveLlmConfigured] = useState(false);
   const [llmModel, setLlmModel] = useState<string | null>(null);
+  const [liveWeather, setLiveWeather] = useState<LiveWeatherData | null>(null);
+  const [liveShops, setLiveShops] = useState<LiveAmapShop[]>([]);
+  const [liveShopsLoading, setLiveShopsLoading] = useState<boolean>(false);
+  const [routeBrief, setRouteBrief] = useState<LiveRouteBriefResponse | null>(null);
+  const [routeBriefLoading, setRouteBriefLoading] = useState<boolean>(false);
 
   // Core navigation & solar state
   const [mode, setMode] = useState<WalkMode>('shade');
@@ -236,6 +244,7 @@ export default function App() {
           contextGeoResp,
           poisResp,
           healthData,
+          weatherData,
         ] = await Promise.all([
           fetch('/data/roads-graph.json'),
           fetch('/data/buildings.json'),
@@ -245,6 +254,9 @@ export default function App() {
           fetch('/data/pois-curated.json'),
           fetch('/api/health')
             .then((r) => (r.ok ? (r.json() as Promise<HealthResponse>) : null))
+            .catch(() => null),
+          fetch('/api/weather')
+            .then((r) => (r.ok ? (r.json() as Promise<LiveWeatherData>) : null))
             .catch(() => null),
         ]);
 
@@ -319,6 +331,9 @@ export default function App() {
         if (healthData?.liveLlmConfigured) {
           setLiveLlmConfigured(true);
           setLlmModel(healthData.llmModel ?? null);
+        }
+        if (weatherData) {
+          setLiveWeather(weatherData);
         }
       } catch (err) {
         if (!cancelled) {
@@ -758,6 +773,150 @@ export default function App() {
     }
   }, [comparison, data, dateStr, lang, minutesOfDay, mode, showToast, solar]);
 
+  // Fetch live AMap open independent shops around current route midpoint (server-cached 5min, zero external browser requests)
+  const routeMidKey = useMemo(() => {
+    const coords = comparison?.recommended.coords;
+    if (!coords || coords.length === 0) return null;
+    const mid = coords[Math.floor(coords.length / 2)];
+    return `${mid[0].toFixed(3)},${mid[1].toFixed(3)}`;
+  }, [comparison?.recommended.coords]);
+
+  useEffect(() => {
+    if (!routeMidKey) return;
+    const [lonStr, latStr] = routeMidKey.split(',');
+    let cancelled = false;
+    setLiveShopsLoading(true);
+    fetch(`/api/live-pois?lon=${lonStr}&lat=${latStr}&kind=all`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((res: { live?: boolean; shops?: LiveAmapShop[] } | null) => {
+        if (!cancelled && res?.shops) {
+          setLiveShops(res.shops);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (!cancelled) setLiveShopsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [routeMidKey]);
+
+  const handleApplyWeatherWeights = useCallback(() => {
+    if (!liveWeather?.live) return;
+    setIsPlaying(false);
+    setWeights(liveWeather.suggestedWeights);
+    if (liveWeather.glareLevel === 'rain' || liveWeather.glareLevel === 'overcast') {
+      setMode('shade');
+    } else {
+      setMode(liveWeather.suggestedMode);
+      if (liveWeather.suggestedMode === 'sunlit') {
+        setDateStr('2026-12-15');
+        setMinutesOfDay(13 * 60 + 30);
+      }
+    }
+    playTickSound('reroute', soundEnabledRef.current);
+    showToast(lang === 'zh' ? liveWeather.adviceZh : liveWeather.adviceEn);
+  }, [lang, liveWeather, showToast]);
+
+  const handleGenerateRouteBrief = useCallback(async () => {
+    if (!comparison || routeBriefLoading) return;
+    setRouteBriefLoading(true);
+    try {
+      const streets = comparison.recommended.streetSegments
+        .map((s) => (lang === 'zh' ? s.nameZh : s.nameEn))
+        .filter((n) => n && n !== '无名支巷')
+        .slice(0, 4);
+      const gems = comparison.matchedPois.map((p) => (lang === 'zh' ? p.nameZh : p.nameEn));
+      const weatherSummary = liveWeather?.live
+        ? `${liveWeather.tempC ?? '--'}°C ${liveWeather.conditionZh}, 直射辐射 ${liveWeather.directRadiationWm2 ?? '--'} W/m², UV ${liveWeather.uvIndex ?? '--'}`
+        : mode === 'sunlit'
+          ? '冬日晴朗斜阳'
+          : '盛夏晴空日照';
+
+      const resp = await fetch('/api/route-brief', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode,
+          streets,
+          gems,
+          primaryPct: Math.round(
+            (mode === 'sunlit' ? comparison.recommended.sunlitRatio : comparison.recommended.shadowRatio) *
+              100
+          ),
+          crowdReductionPct: Math.round(comparison.crowdReductionPct),
+          weatherSummary,
+          sidewalkAdvice:
+            lang === 'zh'
+              ? comparison.recommended.sidewalkAdviceZh
+              : comparison.recommended.sidewalkAdviceEn,
+        }),
+      });
+      if (resp.ok) {
+        const brief = (await resp.json()) as LiveRouteBriefResponse;
+        setRouteBrief(brief);
+        playTickSound('focus', soundEnabledRef.current);
+      }
+    } catch {
+      showToast(lang === 'zh' ? '导览生成失败，请稍后重试' : 'Could not generate live walk brief');
+    } finally {
+      setRouteBriefLoading(false);
+    }
+  }, [comparison, lang, liveWeather, mode, routeBriefLoading, showToast]);
+
+  const handleFocusLiveShop = useCallback(
+    (shop: LiveAmapShop) => {
+      playTickSound('focus', soundEnabledRef.current);
+      mapRef.current?.flyToPoi(
+        {
+          id: shop.id,
+          lon: shop.lon,
+          lat: shop.lat,
+          x: 0,
+          y: 0,
+          category: 'coffee',
+          nameZh: shop.name,
+          nameEn: shop.name,
+          streetZh: shop.address,
+          streetEn: shop.address,
+          storyZh: '',
+          storyEn: '',
+          viewpointZh: '',
+          viewpointEn: '',
+          inboundTipZh: '',
+          inboundTipEn: '',
+          aliases: [],
+        },
+        20
+      );
+      showToast(
+        lang === 'zh'
+          ? `已定位实况小店：${shop.name}${shop.opentimeToday ? `（营业 ${shop.opentimeToday}）` : ''}`
+          : `Focused live shop: ${shop.name}`
+      );
+    },
+    [lang, showToast]
+  );
+
+  const handleSetLiveShopAsDest = useCallback(
+    (shop: LiveAmapShop) => {
+      if (!data) return;
+      const nearest = findNearestNode(data.graph, shop.lon, shop.lat);
+      setActivePresetId(null);
+      setDestPoiId(null);
+      setDestNodeId(nearest);
+      playTickSound('reroute', soundEnabledRef.current);
+      mapRef.current?.triggerRerouteEffect([shop.lon, shop.lat]);
+      showToast(
+        lang === 'zh'
+          ? `已将「${shop.name}」设为穿巷终点 B`
+          : `Set "${shop.name}" as destination B`
+      );
+    },
+    [data, lang, showToast]
+  );
+
   // Global keyboard shortcuts: Space (timelapse), L (lang), M (mode), Cmd/Ctrl+K (focus intent)
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -793,7 +952,7 @@ export default function App() {
           const next: WalkMode = prev === 'shade' ? 'sunlit' : 'shade';
           if (next === 'sunlit') {
             setDateStr('2026-12-15');
-            setMinutesOfDay(15 * 60 + 10);
+            setMinutesOfDay(13 * 60 + 30);
           } else {
             setDateStr('2026-07-15');
             setMinutesOfDay(14 * 60 + 30);
@@ -843,6 +1002,8 @@ export default function App() {
         motionTier={motionTier}
         soundEnabled={soundEnabled}
         exportDisabled={!comparison}
+        liveWeather={liveWeather}
+        onApplyWeatherWeights={handleApplyWeatherWeights}
         onToggleLang={handleToggleLang}
         onToggle3D={handleToggle3D}
         onCycleMotionTier={handleCycleMotionTier}
@@ -868,6 +1029,11 @@ export default function App() {
         aiLoading={aiLoading}
         aiResponse={aiResponse}
         liveLlmConfigured={liveLlmConfigured}
+        liveWeather={liveWeather}
+        liveShops={liveShops}
+        liveShopsLoading={liveShopsLoading}
+        routeBrief={routeBrief}
+        routeBriefLoading={routeBriefLoading}
         promptInputRef={promptInputRef}
         onToggleCollapsed={() => setDrawerCollapsed((prev) => !prev)}
         onChangeMode={handleChangeMode}
@@ -877,6 +1043,9 @@ export default function App() {
         onChangeWeights={setWeights}
         onResetWeights={handleResetWeights}
         onSelectPoi={handleSelectPoi}
+        onGenerateRouteBrief={handleGenerateRouteBrief}
+        onFocusLiveShop={handleFocusLiveShop}
+        onSetLiveShopAsDest={handleSetLiveShopAsDest}
       />
 
       {/* Hero Tactile Sundial Scrubber */}

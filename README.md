@@ -27,10 +27,10 @@
 <!-- BENCHMARK_TABLE_START -->
 | 实测季节与模式 | 评估样本 | 推荐线目标光影覆盖 | 相对常规最短线增益 | 商业喧嚣暴露变化 | 平均绕行时长 | 单次全区阴影+双路重算耗时 |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| **盛夏避晒（`2026-07-15` 08:00–18:00）** | 55 次 | 阴影 **71.8%**（对照 39.2%） | **+32.7 pp** | **-37.9%** | +1.73 min | **3.6 ms**（P95 `7.56 ms`） |
-| **冬日追光（`2026-12-15` 08:00–16:00）** | 45 次 | 受光 **50.1%**（对照 37.8%） | **+12.3 pp** | **-25.6%** | +1.35 min | **3.95 ms**（P95 `5.43 ms`） |
+| **盛夏避晒（`2026-07-15` 08:00–18:00）** | 55 次 | 阴影 **71.8%**（对照 39.2%） | **+32.7 pp** | **-37.9%** | +1.73 min | **3.62 ms**（P95 `6.74 ms`） |
+| **冬日追光（`2026-12-15` 08:00–16:00）** | 45 次 | 受光 **50.1%**（对照 37.8%） | **+12.3 pp** | **-25.6%** | +1.35 min | **3.96 ms**（P95 `5.61 ms`） |
 
-> 单一数据源复现签名：`runId=sw-b583ac520cbf-mxbfhsid` · `dataHash=b583ac520cbf` · 逐样本明细 [`docs/benchmark_samples.jsonl`](./docs/benchmark_samples.jsonl)（100 行，SHA256 前缀 `74dbef8c2dc3c635`）。
+> 单一数据源复现签名：`runId=sw-b583ac520cbf-mxbgo3tp` · `dataHash=b583ac520cbf` · 逐样本明细 [`docs/benchmark_samples.jsonl`](./docs/benchmark_samples.jsonl)（100 行，SHA256 前缀 `6d8ad8596c7e4240`）。
 <!-- BENCHMARK_TABLE_END -->
 
 - **确定性几何单元测试与估算高度敏感性验证**（`npm run verify:geom`，结果见 [`docs/geometry_verification.json`](./docs/geometry_verification.json)）：
@@ -60,6 +60,7 @@
   npm run pack       # 密钥扫描 + 生成 <=100 MB 离线提交 ZIP
   ```
 - **快捷键**：`Space` 播放/暂停 6 秒全天光影巡演 · `M` 切换避晒/追光模式 · `L` 切换中/英双语 · `Ctrl/Cmd + K` 聚焦 AI 意图输入框。
+- **可选服务端实时增强环境变量（离线包零密钥亦可全功能运行）**：`DASHSCOPE_API_KEY`（阿里百炼 `qwen-plus` 毫秒级意图编译与双语沿途导览）、`AMAP_WEB_KEY`（高德黄浦实况气象 + v5 沿途独立小店营业时间检索，内置 GCJ-02→WGS84 精准纠偏）、`QWEATHER_API_KEY` + `QWEATHER_HOST`（可选和风气象源；默认已内置免 Key 的 Open-Meteo 实时太阳直射辐射与 UV 融合）。
 
 ---
 

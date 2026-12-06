@@ -8,10 +8,32 @@ const ROOT_DIR = path.resolve(__dirname, '..');
 const DIST_DIR = path.join(ROOT_DIR, 'dist');
 const PORT = Number(process.env.PORT || 8083);
 
-const LLM_ENDPOINT =
+// Live API credentials — ALWAYS injected via runtime environment variables (NEVER hardcoded in repo or ZIP)
+const DASHSCOPE_API_KEY = process.env.DASHSCOPE_API_KEY || '';
+const DASHSCOPE_ENDPOINT =
+  process.env.DASHSCOPE_API_URL || 'https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions';
+const DASHSCOPE_MODEL = process.env.DASHSCOPE_MODEL || 'qwen-plus';
+
+const FALLBACK_LLM_ENDPOINT =
   process.env.LLM_API_URL || 'https://opencode.ai/inference/go/openai/v1/chat/completions';
-const LLM_API_KEY = process.env.LLM_API_KEY || process.env.OPENCODE_API_KEY || '';
-const LLM_MODEL = process.env.LLM_MODEL || 'gpt-6-luna';
+const FALLBACK_LLM_KEY = process.env.LLM_API_KEY || process.env.OPENCODE_API_KEY || '';
+const FALLBACK_LLM_MODEL = process.env.LLM_MODEL || 'gpt-6-luna';
+
+const AMAP_WEB_KEY = process.env.AMAP_WEB_KEY || '';
+const QWEATHER_API_KEY = process.env.QWEATHER_API_KEY || '';
+const QWEATHER_HOST = (process.env.QWEATHER_HOST || '').replace(/^https?:\/\//, '').replace(/\/+$/, '');
+const OFFLINE_ONLY = process.env.OFFLINE_ONLY === '1';
+
+const ACTIVE_LLM_PROVIDER = DASHSCOPE_API_KEY
+  ? 'dashscope'
+  : FALLBACK_LLM_KEY
+    ? 'openai-compatible'
+    : 'offline';
+const ACTIVE_LLM_MODEL = DASHSCOPE_API_KEY
+  ? DASHSCOPE_MODEL
+  : FALLBACK_LLM_KEY
+    ? FALLBACK_LLM_MODEL
+    : null;
 
 const MIME = {
   '.html': 'text/html; charset=utf-8',
@@ -39,6 +61,457 @@ function loadJsonSafe(relPath) {
 const curatedPois = loadJsonSafe('public/data/pois-curated.json') || [];
 const roadGraphMeta = loadJsonSafe('public/data/roads-graph.json')?.meta || null;
 
+// ============================================================================
+// Exact WGS84 <-> GCJ-02 Coordinate Conversion (for zero-drift AMap alignment)
+// ============================================================================
+const PI = Math.PI;
+const EARTH_A = 6378245.0;
+const EARTH_EE = 0.00669342162296594323;
+
+function transformLat(x, y) {
+  let ret = -100.0 + 2.0 * x + 3.0 * y + 0.2 * y * y + 0.1 * x * y + 0.2 * Math.sqrt(Math.abs(x));
+  ret += ((20.0 * Math.sin(6.0 * x * PI) + 20.0 * Math.sin(2.0 * x * PI)) * 2.0) / 3.0;
+  ret += ((20.0 * Math.sin(y * PI) + 40.0 * Math.sin((y / 3.0) * PI)) * 2.0) / 3.0;
+  ret += ((160.0 * Math.sin((y / 12.0) * PI) + 320.0 * Math.sin((y * PI) / 30.0)) * 2.0) / 3.0;
+  return ret;
+}
+
+function transformLon(x, y) {
+  let ret = 300.0 + x + 2.0 * y + 0.1 * x * x + 0.1 * x * y + 0.1 * Math.sqrt(Math.abs(x));
+  ret += ((20.0 * Math.sin(6.0 * x * PI) + 20.0 * Math.sin(2.0 * x * PI)) * 2.0) / 3.0;
+  ret += ((20.0 * Math.sin(x * PI) + 40.0 * Math.sin((x / 3.0) * PI)) * 2.0) / 3.0;
+  ret += ((150.0 * Math.sin((x / 12.0) * PI) + 300.0 * Math.sin((x / 30.0) * PI)) * 2.0) / 3.0;
+  return ret;
+}
+
+function wgs84ToGcj02(lon, lat) {
+  let dLat = transformLat(lon - 105.0, lat - 35.0);
+  let dLon = transformLon(lon - 105.0, lat - 35.0);
+  const radLat = (lat / 180.0) * PI;
+  let magic = Math.sin(radLat);
+  magic = 1 - EARTH_EE * magic * magic;
+  const sqrtMagic = Math.sqrt(magic);
+  dLat = (dLat * 180.0) / (((EARTH_A * (1 - EARTH_EE)) / (magic * sqrtMagic)) * PI);
+  dLon = (dLon * 180.0) / ((EARTH_A / sqrtMagic) * Math.cos(radLat) * PI);
+  return [lon + dLon, lat + dLat];
+}
+
+function gcj02ToWgs84(gcjLon, gcjLat) {
+  // 2-step iterative inverse yields < 0.05m accuracy in Shanghai
+  let wLon = gcjLon;
+  let wLat = gcjLat;
+  for (let i = 0; i < 3; i++) {
+    const [estLon, estLat] = wgs84ToGcj02(wLon, wLat);
+    wLon += gcjLon - estLon;
+    wLat += gcjLat - estLat;
+  }
+  return [Number(wLon.toFixed(6)), Number(wLat.toFixed(6))];
+}
+
+function haversineMeters(lon1, lat1, lon2, lat2) {
+  const mPerLat = 111320;
+  const mPerLon = mPerLat * Math.cos(((lat1 + lat2) * 0.5 * PI) / 180);
+  return Math.round(Math.hypot((lon2 - lon1) * mPerLon, (lat2 - lat1) * mPerLat));
+}
+
+// ============================================================================
+// 1. Live Dual-Source Weather + Solar Direct Radiation (AMap + Open-Meteo + optional QWeather)
+// ============================================================================
+let weatherCache = { ts: 0, data: null };
+const WEATHER_TTL_MS = 10 * 60 * 1000;
+
+const WEATHER_ZH_TO_EN = [
+  ['雷阵雨', 'Thunderstorm'],
+  ['暴雨', 'Heavy Rain'],
+  ['大雨', 'Heavy Rain'],
+  ['中雨', 'Moderate Rain'],
+  ['小雨', 'Light Rain'],
+  ['阵雨', 'Showers'],
+  ['雨', 'Rain'],
+  ['阴', 'Overcast'],
+  ['多云', 'Partly Cloudy'],
+  ['少云', 'Mostly Clear'],
+  ['晴', 'Clear'],
+  ['雾', 'Fog'],
+  ['霾', 'Haze'],
+];
+
+function translateWeatherZh(zh) {
+  if (!zh) return 'Clear';
+  for (const [k, en] of WEATHER_ZH_TO_EN) {
+    if (zh.includes(k)) return en;
+  }
+  return 'Fair';
+}
+
+function wmoCodeToCondition(code) {
+  if (code === 0) return { zh: '晴', en: 'Clear' };
+  if (code <= 2) return { zh: '多云', en: 'Partly Cloudy' };
+  if (code === 3) return { zh: '阴', en: 'Overcast' };
+  if (code >= 51 && code <= 67) return { zh: '小雨', en: 'Rain' };
+  if (code >= 80 && code <= 99) return { zh: '阵雨', en: 'Showers' };
+  return { zh: '多云', en: 'Partly Cloudy' };
+}
+
+async function fetchJsonWithTimeout(url, opts = {}, timeoutMs = 3800) {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const resp = await fetch(url, { ...opts, signal: ctrl.signal });
+    if (!resp.ok) return null;
+    return await resp.json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function getLiveWeather(forceRefresh = false) {
+  if (OFFLINE_ONLY) {
+    return {
+      live: false,
+      fetchedAt: new Date().toISOString(),
+      sources: ['offline-clear-sky'],
+      districtZh: '上海黄浦区 · 外滩源',
+      districtEn: 'Huangpu, Shanghai',
+      conditionZh: '晴空物理模拟',
+      conditionEn: 'Clear-Sky Physics Model',
+      tempC: null,
+      feelsLikeC: null,
+      humidityPct: null,
+      windZh: null,
+      cloudCoverPct: null,
+      directRadiationWm2: null,
+      uvIndex: null,
+      precipitationMm: null,
+      glareLevel: 'offline',
+      suggestedMode: 'shade',
+      suggestedWeights: { light: 2.2, crowd: 2.1, charm: 1.2, maxDetourPct: 28 },
+      adviceZh: '当前处于离线晴空物理模式，基于真实建筑与 SunCalc 太阳高度角计算阴影。',
+      adviceEn: 'Running in offline clear-sky physics mode using real OSM buildings and SunCalc solar geometry.',
+    };
+  }
+
+  const now = Date.now();
+  if (!forceRefresh && weatherCache.data && now - weatherCache.ts < WEATHER_TTL_MS) {
+    return { ...weatherCache.data, cached: true };
+  }
+
+  const [amapData, meteoData, qwData] = await Promise.all([
+    AMAP_WEB_KEY
+      ? fetchJsonWithTimeout(
+          `https://restapi.amap.com/v3/weather/weatherInfo?key=${encodeURIComponent(AMAP_WEB_KEY)}&city=310101&extensions=base`
+        )
+      : Promise.resolve(null),
+    fetchJsonWithTimeout(
+      'https://api.open-meteo.com/v1/forecast?latitude=31.2398&longitude=121.4836&current=temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,direct_radiation,uv_index&timezone=Asia%2FShanghai'
+    ),
+    QWEATHER_API_KEY && QWEATHER_HOST
+      ? fetchJsonWithTimeout(`https://${QWEATHER_HOST}/v7/weather/now?location=121.48,31.24`, {
+          headers: { 'X-QW-Api-Key': QWEATHER_API_KEY },
+        })
+      : Promise.resolve(null),
+  ]);
+
+  const amapLive = amapData?.status === '1' && Array.isArray(amapData.lives) ? amapData.lives[0] : null;
+  const meteoCur = meteoData?.current || null;
+  const qwNow = qwData?.code === '200' ? qwData.now : null;
+
+  const sources = [];
+  if (amapLive) sources.push('AMap Huangpu Official');
+  if (qwNow) sources.push('QWeather v7');
+  if (meteoCur) sources.push('Open-Meteo Solar Radiation');
+
+  if (sources.length === 0) {
+    return {
+      live: false,
+      fetchedAt: new Date().toISOString(),
+      sources: ['offline-clear-sky'],
+      districtZh: '上海黄浦区 · 外滩源',
+      districtEn: 'Huangpu, Shanghai',
+      conditionZh: '晴空物理模拟',
+      conditionEn: 'Clear-Sky Physics Model',
+      tempC: null,
+      feelsLikeC: null,
+      humidityPct: null,
+      windZh: null,
+      cloudCoverPct: null,
+      directRadiationWm2: null,
+      uvIndex: null,
+      precipitationMm: null,
+      glareLevel: 'offline',
+      suggestedMode: 'shade',
+      suggestedWeights: { light: 2.2, crowd: 2.1, charm: 1.2, maxDetourPct: 28 },
+      adviceZh: '实时气象暂不可达，已自动回退至晴空物理阴影引擎。',
+      adviceEn: 'Live weather unavailable; seamlessly running on clear-sky physical shadow engine.',
+    };
+  }
+
+  const fallbackCond = wmoCodeToCondition(Number(meteoCur?.weather_code ?? 0));
+  const conditionZh = amapLive?.weather || qwNow?.text || fallbackCond.zh;
+  const conditionEn = translateWeatherZh(conditionZh);
+
+  const tempC =
+    amapLive?.temperature_float != null
+      ? Number(amapLive.temperature_float)
+      : qwNow?.temp != null
+        ? Number(qwNow.temp)
+        : meteoCur?.temperature_2m != null
+          ? Number(meteoCur.temperature_2m)
+          : null;
+  const feelsLikeC =
+    qwNow?.feelsLike != null
+      ? Number(qwNow.feelsLike)
+      : meteoCur?.apparent_temperature != null
+        ? Number(meteoCur.apparent_temperature)
+        : tempC;
+  const humidityPct =
+    amapLive?.humidity_float != null
+      ? Math.round(Number(amapLive.humidity_float))
+      : meteoCur?.relative_humidity_2m != null
+        ? Math.round(Number(meteoCur.relative_humidity_2m))
+        : null;
+  const windZh = amapLive
+    ? `${amapLive.winddirection}风 ${amapLive.windpower}级`
+    : meteoCur?.wind_speed_10m != null
+      ? `风速 ${meteoCur.wind_speed_10m} km/h`
+      : null;
+  const cloudCoverPct =
+    qwNow?.cloud != null
+      ? Number(qwNow.cloud)
+      : meteoCur?.cloud_cover != null
+        ? Number(meteoCur.cloud_cover)
+        : null;
+  const directRadiationWm2 =
+    meteoCur?.direct_radiation != null ? Math.round(Number(meteoCur.direct_radiation)) : null;
+  const uvIndex = meteoCur?.uv_index != null ? Number(Number(meteoCur.uv_index).toFixed(1)) : null;
+  const precipitationMm =
+    meteoCur?.precipitation != null ? Number(Number(meteoCur.precipitation).toFixed(1)) : 0;
+
+  // Determine real-world physical glare & walking recommendation
+  const isRain = conditionZh.includes('雨') || (precipitationMm !== null && precipitationMm > 0.2);
+  const isOvercast =
+    !isRain &&
+    ((cloudCoverPct !== null && cloudCoverPct >= 85) ||
+      conditionZh.includes('阴') ||
+      (directRadiationWm2 !== null && directRadiationWm2 < 65));
+  const isHighGlare =
+    !isRain &&
+    !isOvercast &&
+    ((directRadiationWm2 !== null && directRadiationWm2 >= 350) ||
+      (uvIndex !== null && uvIndex >= 6) ||
+      (tempC !== null && tempC >= 29));
+
+  const glareLevel = isRain
+    ? 'rain'
+    : isOvercast
+      ? 'overcast'
+      : isHighGlare
+        ? 'high'
+        : 'moderate';
+
+  const isCold = tempC !== null && tempC <= 15;
+  const suggestedMode = isCold && !isRain && !isOvercast ? 'sunlit' : 'shade';
+
+  let suggestedWeights = { light: 2.2, crowd: 2.1, charm: 1.2, maxDetourPct: 28 };
+  let adviceZh = '';
+  let adviceEn = '';
+
+  if (isRain) {
+    suggestedWeights = { light: 0.4, crowd: 2.6, charm: 1.6, maxDetourPct: 22 };
+    adviceZh = `黄浦实况降雨（${tempC ?? '--'}°C）：直射日晒暂停，已推荐降权日照、优先骑楼遮雨与清静老街。`;
+    adviceEn = `Live rain in Huangpu (${tempC ?? '--'}°C): sun glare paused; prioritizing sheltered arcades and quiet back-lanes.`;
+  } else if (isOvercast) {
+    suggestedWeights = { light: 0.6, crowd: 2.6, charm: 1.55, maxDetourPct: 25 };
+    adviceZh = `当前云量 ${cloudCoverPct ?? '--'}% / 直射辐射 ${directRadiationWm2 ?? 0} W/m²：柔和漫射光无暴晒，可放宽避晒权重、优先静谧历史老巷。`;
+    adviceEn = `Cloud cover ${cloudCoverPct ?? '--'}% (${directRadiationWm2 ?? 0} W/m² direct): soft diffused light—prioritizing quiet heritage lanes over shade.`;
+  } else if (isCold) {
+    suggestedWeights = { light: 2.5, crowd: 1.9, charm: 1.35, maxDetourPct: 26 };
+    adviceZh = `黄浦实况 ${tempC}°C ${conditionZh} · 直射 ${directRadiationWm2 ?? '--'} W/m²：偏凉晴天，推荐一键切换「冬日追光」沿暖阳迎光侧行走。`;
+    adviceEn = `Live ${tempC}°C ${conditionEn} (${directRadiationWm2 ?? '--'} W/m² direct): cool sunny day—ideal for Sunlit Mode along warm facades.`;
+  } else if (isHighGlare) {
+    suggestedWeights = { light: 2.9, crowd: 2.3, charm: 1.25, maxDetourPct: 30 };
+    adviceZh = `黄浦实况 ${tempC ?? '--'}°C ${conditionZh} · 直射辐射 ${directRadiationWm2 ?? '--'} W/m² · UV ${uvIndex ?? '--'}：日照强烈，建议强化高楼阴影避晒穿巷。`;
+    adviceEn = `Live ${tempC ?? '--'}°C ${conditionEn} · ${directRadiationWm2 ?? '--'} W/m² direct · UV ${uvIndex ?? '--'}: strong sun glare—boosting canyon shade priority.`;
+  } else {
+    suggestedWeights = { light: 2.1, crowd: 2.2, charm: 1.3, maxDetourPct: 26 };
+    adviceZh = `黄浦实况 ${tempC ?? '--'}°C ${conditionZh} · 直射 ${directRadiationWm2 ?? '--'} W/m² · UV ${uvIndex ?? '--'}：体感舒适，平衡建筑阴影与安静老街。`;
+    adviceEn = `Live ${tempC ?? '--'}°C ${conditionEn} · ${directRadiationWm2 ?? '--'} W/m² · UV ${uvIndex ?? '--'}: pleasant conditions balancing shade and quiet lanes.`;
+  }
+
+  const result = {
+    live: true,
+    cached: false,
+    fetchedAt: new Date().toISOString(),
+    sources,
+    districtZh: '上海黄浦区 · 外滩源',
+    districtEn: 'Huangpu, Shanghai',
+    conditionZh,
+    conditionEn,
+    tempC,
+    feelsLikeC,
+    humidityPct,
+    windZh,
+    cloudCoverPct,
+    directRadiationWm2,
+    uvIndex,
+    precipitationMm,
+    glareLevel,
+    suggestedMode,
+    suggestedWeights,
+    adviceZh,
+    adviceEn,
+  };
+
+  weatherCache = { ts: now, data: result };
+  return result;
+}
+
+// ============================================================================
+// 2. Live Open Independent Shops Along Route (AMap v5 + exact GCJ-02 -> WGS84)
+// ============================================================================
+const livePoiCache = new Map();
+const LIVE_POI_TTL_MS = 5 * 60 * 1000;
+const CHAIN_KEYWORDS = [
+  '星巴克',
+  '瑞幸',
+  '库迪',
+  '蜜雪冰城',
+  '霸王茶姬',
+  '喜茶',
+  '奈雪',
+  '茶百道',
+  '麦当劳',
+  '肯德基',
+  'manner',
+  'tims',
+  'peet',
+  'm stand',
+  'costa',
+  'lavazza',
+  '全家',
+  '罗森',
+  '7-eleven',
+];
+
+async function getLiveAmapShops(lon, lat, kind = 'all') {
+  if (OFFLINE_ONLY || !AMAP_WEB_KEY) {
+    return { live: false, source: 'offline', shops: [] };
+  }
+
+  const safeLon = Number.isFinite(lon) ? Math.max(121.47, Math.min(121.50, lon)) : 121.4836;
+  const safeLat = Number.isFinite(lat) ? Math.max(31.225, Math.min(31.252, lat)) : 31.2398;
+  const cacheKey = `${safeLon.toFixed(3)},${safeLat.toFixed(3)},${kind}`;
+  const cached = livePoiCache.get(cacheKey);
+  if (cached && Date.now() - cached.ts < LIVE_POI_TTL_MS) {
+    return { ...cached.data, cached: true };
+  }
+
+  const [gcjLon, gcjLat] = wgs84ToGcj02(safeLon, safeLat);
+  const kw =
+    kind === 'coffee'
+      ? '咖啡|茶馆'
+      : kind === 'bookstore'
+        ? '书店|美术馆|文创'
+        : '咖啡|书店|茶馆|美术馆';
+
+  const url =
+    `https://restapi.amap.com/v5/place/around?key=${encodeURIComponent(AMAP_WEB_KEY)}` +
+    `&location=${gcjLon.toFixed(6)},${gcjLat.toFixed(6)}` +
+    `&keywords=${encodeURIComponent(kw)}` +
+    `&radius=520&page_size=15&show_fields=business`;
+
+  const data = await fetchJsonWithTimeout(url, {}, 4000);
+  if (!data || data.status !== '1' || !Array.isArray(data.pois)) {
+    return { live: false, source: 'amap-unavailable', shops: [] };
+  }
+
+  const shops = [];
+  const seenNames = new Set();
+  for (const p of data.pois) {
+    if (!p?.location || !p?.name) continue;
+    const parts = String(p.location).split(',');
+    const pGcjLon = Number(parts[0]);
+    const pGcjLat = Number(parts[1]);
+    if (!Number.isFinite(pGcjLon) || !Number.isFinite(pGcjLat)) continue;
+
+    // Exact GCJ-02 -> WGS84 transform so markers align with OSM buildings
+    const [wLon, wLat] = gcj02ToWgs84(pGcjLon, pGcjLat);
+    // Keep strictly within or right next to our walkable district bounds
+    if (wLon < 121.4785 || wLon > 121.4895 || wLat < 31.231 || wLat > 31.2455) continue;
+
+    const cleanName = String(p.name).trim();
+    if (seenNames.has(cleanName)) continue;
+    seenNames.add(cleanName);
+
+    const lowerName = cleanName.toLowerCase();
+    const isIndependent = !CHAIN_KEYWORDS.some((c) => lowerName.includes(c));
+    const typeStr = String(p.type || '');
+    const category = typeStr.includes('书店') || lowerName.includes('书')
+      ? 'bookstore'
+      : typeStr.includes('茶') || lowerName.includes('茶')
+        ? 'tea'
+        : typeStr.includes('美术') || typeStr.includes('画廊') || typeStr.includes('文创')
+          ? 'culture'
+          : 'coffee';
+
+    const biz = p.business || {};
+    const rating = biz.rating && String(biz.rating) !== '[]' ? String(biz.rating) : null;
+    const cost = biz.cost && String(biz.cost) !== '[]' ? String(Math.round(Number(biz.cost))) : null;
+    const rawHours =
+      biz.opentime_today && String(biz.opentime_today) !== '[]' ? String(biz.opentime_today).trim() : null;
+    const opentimeToday = rawHours
+      ? Array.from(new Set(rawHours.split(/\s+/))).join(' ')
+      : null;
+    const tags =
+      typeof biz.tag === 'string' && biz.tag.trim()
+        ? biz.tag
+            .split(/[,，]/)
+            .map((t) => t.trim())
+            .filter(Boolean)
+            .slice(0, 3)
+        : [];
+
+    shops.push({
+      id: `amap-${p.id}`,
+      name: cleanName,
+      address: String(p.address || p.adname || '黄浦历史街区'),
+      lon: wLon,
+      lat: wLat,
+      category,
+      rating,
+      cost,
+      opentimeToday,
+      tags,
+      isIndependent,
+      distanceM: haversineMeters(safeLon, safeLat, wLon, wLat),
+    });
+  }
+
+  // Prioritize independent non-chain spots with verified open hours & high rating, then closer distance
+  shops.sort((a, b) => {
+    if (a.isIndependent !== b.isIndependent) return a.isIndependent ? -1 : 1;
+    const aHasHours = a.opentimeToday ? 1 : 0;
+    const bHasHours = b.opentimeToday ? 1 : 0;
+    if (aHasHours !== bHasHours) return bHasHours - aHasHours;
+    return a.distanceM - b.distanceM;
+  });
+
+  const payload = {
+    live: true,
+    cached: false,
+    source: 'AMap v5 Place Around (GCJ-02 → WGS84 aligned)',
+    fetchedAt: new Date().toISOString(),
+    shops: shops.slice(0, 8),
+  };
+  livePoiCache.set(cacheKey, { ts: Date.now(), data: payload });
+  return payload;
+}
+
+// ============================================================================
+// 3. Deterministic Offline Semantic Parser + Fast Live LLM (DashScope qwen-plus -> Fallback)
+// ============================================================================
 function offlineParseIntent(promptText, current) {
   const t0 = Date.now();
   const raw = String(promptText || '').trim();
@@ -55,7 +528,6 @@ function offlineParseIntent(promptText, current) {
   if (/冬|12月|december|winter/.test(lower)) dateStr = '2026-12-15';
   else if (/夏|7月|july|summer/.test(lower)) dateStr = '2026-07-15';
 
-  // Parse explicit clock time (e.g. 14:30, 1:30 PM, 9am, 下午两点半, 16点)
   let minutesOfDay = current?.minutesOfDay;
   const hhmm = lower.match(/(\d{1,2})\s*[:：]\s*(\d{2})\s*(am|pm)?/);
   if (hhmm) {
@@ -135,7 +607,6 @@ function offlineParseIntent(promptText, current) {
   if (/历史|文化|故事|history|culture|museum/.test(lower)) interestTags.push('culture');
   if (interestTags.length === 0) interestTags.push('architecture', 'culture');
 
-  // Match optional origin / destination landmarks prioritizing longest non-overlapping spans & skipping avoided clauses
   let originPoiId;
   let destPoiId;
   const candidates = [];
@@ -201,9 +672,64 @@ function offlineParseIntent(promptText, current) {
   };
 }
 
+async function callChatCompletion(messages, maxTokens = 480) {
+  if (OFFLINE_ONLY) return null;
+  const providers = [];
+  if (DASHSCOPE_API_KEY) {
+    providers.push({
+      url: DASHSCOPE_ENDPOINT,
+      key: DASHSCOPE_API_KEY,
+      model: DASHSCOPE_MODEL,
+      timeoutMs: 6500,
+      extraHeaders: {},
+    });
+  }
+  if (FALLBACK_LLM_KEY) {
+    providers.push({
+      url: FALLBACK_LLM_ENDPOINT,
+      key: FALLBACK_LLM_KEY,
+      model: FALLBACK_LLM_MODEL,
+      timeoutMs: 12000,
+      extraHeaders: { 'x-opencode-session': 'shadewalk-shanghai-v12' },
+    });
+  }
+
+  for (const p of providers) {
+    const t0 = Date.now();
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), p.timeoutMs);
+    try {
+      const resp = await fetch(p.url, {
+        method: 'POST',
+        signal: ctrl.signal,
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${p.key}`,
+          ...p.extraHeaders,
+        },
+        body: JSON.stringify({
+          model: p.model,
+          temperature: 0.2,
+          max_tokens: maxTokens,
+          messages,
+        }),
+      });
+      if (!resp.ok) continue;
+      const data = await resp.json();
+      const content = data?.choices?.[0]?.message?.content || '';
+      if (content.trim()) {
+        return { content, modelName: p.model, latencyMs: Date.now() - t0 };
+      }
+    } catch {
+      // Fall through to next provider or offline engine
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  return null;
+}
+
 async function liveLlmParseIntent(promptText, current) {
-  if (!LLM_API_KEY) return null;
-  const t0 = Date.now();
   const landmarkCatalog = curatedPois
     .slice(0, 18)
     .map((p) => `${p.id}: ${p.nameZh} (${p.nameEn})`)
@@ -216,7 +742,7 @@ Convert the user's Chinese or English walking request into STRICT valid JSON (no
   "dateStr": "2026-07-15" | "2026-12-15",
   "minutesOfDay": number (optional, 420..1140),
   "originPoiId": string (optional, must be from catalog),
-  "destPoiId": string (optional, must be from catalog),
+  "destPoiId": string (optional, must be from catalog, NEVER bind a landmark the user asks to avoid/skip),
   "weights": { "light": 0.4..3.5, "crowd": 0..3.5, "charm": 0..1.8, "maxDetourPct": 10..42 },
   "interestTags": ["architecture"|"bookstore"|"coffee"|"culture"],
   "summaryZh": "1 concise sentence in Chinese explaining why these weights fit",
@@ -224,47 +750,35 @@ Convert the user's Chinese or English walking request into STRICT valid JSON (no
 }
 Available landmark IDs: ${landmarkCatalog}`;
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 14000);
-  try {
-    const resp = await fetch(LLM_ENDPOINT, {
-      method: 'POST',
-      signal: controller.signal,
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${LLM_API_KEY}`,
-        'x-opencode-session': 'shadewalk-shanghai-intent-v3',
+  const raw = await callChatCompletion(
+    [
+      { role: 'system', content: systemPrompt },
+      {
+        role: 'user',
+        content: `Current state: mode=${current?.mode || 'shade'}, timeMinutes=${current?.minutesOfDay || 870}. User request: ${promptText}`,
       },
-      body: JSON.stringify({
-        model: LLM_MODEL,
-        temperature: 0.15,
-        max_tokens: 550,
-        messages: [
-          { role: 'system', content: systemPrompt },
-          {
-            role: 'user',
-            content: `Current state: mode=${current?.mode || 'shade'}, timeMinutes=${current?.minutesOfDay || 870}. User request: ${promptText}`,
-          },
-        ],
-      }),
-    });
-    if (!resp.ok) return null;
-    const data = await resp.json();
-    const content = data?.choices?.[0]?.message?.content || '';
-    const s = content.indexOf('{');
-    const e = content.lastIndexOf('}');
+    ],
+    450
+  );
+  if (!raw) return null;
+  try {
+    const s = raw.content.indexOf('{');
+    const e = raw.content.lastIndexOf('}');
     if (s < 0 || e < 0) return null;
-    const parsed = JSON.parse(content.slice(s, e + 1));
+    const parsed = JSON.parse(raw.content.slice(s, e + 1));
     const clamp = (v, lo, hi, fb) =>
       typeof v === 'number' && Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : fb;
     const validIds = new Set(curatedPois.map((p) => p.id));
 
     return {
       engine: 'live-llm',
-      modelName: LLM_MODEL,
-      latencyMs: Date.now() - t0,
+      modelName: raw.modelName,
+      latencyMs: raw.latencyMs,
       mode: parsed.mode === 'sunlit' ? 'sunlit' : 'shade',
-      dateStr: typeof parsed.dateStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.dateStr) ? parsed.dateStr : undefined,
+      dateStr:
+        typeof parsed.dateStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(parsed.dateStr)
+          ? parsed.dateStr
+          : undefined,
       minutesOfDay:
         typeof parsed.minutesOfDay === 'number' && parsed.minutesOfDay >= 420 && parsed.minutesOfDay <= 1140
           ? Math.round(parsed.minutesOfDay)
@@ -283,9 +797,63 @@ Available landmark IDs: ${landmarkCatalog}`;
     };
   } catch {
     return null;
-  } finally {
-    clearTimeout(timer);
   }
+}
+
+async function generateLiveRouteBrief(payload) {
+  const t0 = Date.now();
+  const streets = Array.isArray(payload?.streets) ? payload.streets.slice(0, 4).join('、') : '四川中路、滇池路';
+  const gems = Array.isArray(payload?.gems) ? payload.gems.slice(0, 3).join('、') : '外滩源历史街区';
+  const mode = payload?.mode === 'sunlit' ? 'sunlit' : 'shade';
+  const primaryPct = Number(payload?.primaryPct ?? 65);
+  const crowdRed = Number(payload?.crowdReductionPct ?? 35);
+  const weatherSummary = String(payload?.weatherSummary || '晴空微风');
+
+  const raw = await callChatCompletion(
+    [
+      {
+        role: 'system',
+        content: `You are a restrained, architectural Shanghai local citywalk curator (think Monocle / Stripe Press tone — zero hype, zero emojis).
+Given verified walking route facts, write STRICT valid JSON (no markdown fences):
+{
+  "guideZh": "2 crisp, vivid sentences in Chinese describing the light, stone facades, and local rhythm along the exact streets listed (<= 85 Chinese chars)",
+  "guideEn": "2 crisp, editorial sentences in English for an inbound traveler referencing the exact streets and light conditions (<= 45 English words)"
+}
+Never invent streets or buildings not present in the facts.`,
+      },
+      {
+        role: 'user',
+        content: `Mode: ${mode} (${primaryPct}% target light coverage, crowd reduction ${crowdRed}%). Streets: ${streets}. Landmarks: ${gems}. Weather: ${weatherSummary}. Sidewalk hint: ${payload?.sidewalkAdvice || ''}.`,
+      },
+    ],
+    360
+  );
+
+  if (raw) {
+    try {
+      const s = raw.content.indexOf('{');
+      const e = raw.content.lastIndexOf('}');
+      if (s >= 0 && e > s) {
+        const parsed = JSON.parse(raw.content.slice(s, e + 1));
+        if (parsed.guideZh && parsed.guideEn) {
+          return {
+            engine: 'live-llm',
+            modelName: raw.modelName,
+            latencyMs: raw.latencyMs,
+            guideZh: String(parsed.guideZh).trim(),
+            guideEn: String(parsed.guideEn).trim(),
+          };
+        }
+      }
+    } catch {}
+  }
+
+  return {
+    engine: 'offline-template',
+    latencyMs: Math.max(1, Date.now() - t0),
+    guideZh: `这条穿巷线经由${streets}串联${gems}，结合「${weatherSummary}」与${primaryPct}%${mode === 'sunlit' ? '暖阳受光' : '建筑阴影'}走廊，绕开主干道人流细读外滩背后百年的石材立面。`,
+    guideEn: `Threading through ${streets} past ${gems} under ${weatherSummary}, this lane maintains ${primaryPct}% ${mode === 'sunlit' ? 'direct warmth' : 'granite shade'} while trading main-strip crowds for quiet 1920s street canyons.`,
+  };
 }
 
 function sendJson(res, status, obj) {
@@ -316,10 +884,28 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, {
       ok: true,
       service: 'shadewalk-shanghai',
-      liveLlmConfigured: Boolean(LLM_API_KEY),
-      llmModel: LLM_API_KEY ? LLM_MODEL : null,
+      liveLlmConfigured: Boolean(!OFFLINE_ONLY && (DASHSCOPE_API_KEY || FALLBACK_LLM_KEY)),
+      llmProvider: OFFLINE_ONLY ? 'offline' : ACTIVE_LLM_PROVIDER,
+      llmModel: OFFLINE_ONLY ? null : ACTIVE_LLM_MODEL,
+      amapConfigured: Boolean(!OFFLINE_ONLY && AMAP_WEB_KEY),
+      qweatherConfigured: Boolean(!OFFLINE_ONLY && QWEATHER_API_KEY && QWEATHER_HOST),
+      weatherEnabled: !OFFLINE_ONLY,
       districtMeta: roadGraphMeta,
     });
+  }
+
+  if (pathname === '/api/weather' && req.method === 'GET') {
+    const force = urlObj.searchParams.get('refresh') === '1';
+    const data = await getLiveWeather(force);
+    return sendJson(res, 200, data);
+  }
+
+  if (pathname === '/api/live-pois' && req.method === 'GET') {
+    const lon = Number(urlObj.searchParams.get('lon') || '121.4836');
+    const lat = Number(urlObj.searchParams.get('lat') || '31.2398');
+    const kind = urlObj.searchParams.get('kind') || 'all';
+    const data = await getLiveAmapShops(lon, lat, kind);
+    return sendJson(res, 200, data);
   }
 
   if (pathname === '/api/ai-intent' && req.method === 'POST') {
@@ -329,6 +915,17 @@ const server = http.createServer(async (req, res) => {
       const live = await liveLlmParseIntent(body.prompt || '', body.current);
       if (live) return sendJson(res, 200, live);
       return sendJson(res, 200, offlineParseIntent(body.prompt || '', body.current));
+    } catch (err) {
+      return sendJson(res, 400, { error: String(err?.message || 'Bad request') });
+    }
+  }
+
+  if (pathname === '/api/route-brief' && req.method === 'POST') {
+    try {
+      const raw = await readBody(req);
+      const body = raw ? JSON.parse(raw) : {};
+      const brief = await generateLiveRouteBrief(body);
+      return sendJson(res, 200, brief);
     } catch (err) {
       return sendJson(res, 400, { error: String(err?.message || 'Bad request') });
     }
@@ -355,6 +952,6 @@ const server = http.createServer(async (req, res) => {
 
 server.listen(PORT, '0.0.0.0', () => {
   console.log(
-    `[ShadeWalk Shanghai] Listening on http://127.0.0.1:${PORT} | Live LLM: ${LLM_API_KEY ? LLM_MODEL : 'Offline Semantic Fallback'}`
+    `[ShadeWalk Shanghai] Listening on http://127.0.0.1:${PORT} | LLM: ${ACTIVE_LLM_MODEL || 'Offline'} (${ACTIVE_LLM_PROVIDER}) | AMap: ${AMAP_WEB_KEY ? 'ON' : 'OFF'}`
   );
 });

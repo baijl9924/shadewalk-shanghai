@@ -5,10 +5,13 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Clock,
+  Coffee,
   Compass,
   Eye,
   Globe,
   Loader2,
+  MapPin,
   RotateCcw,
   SlidersHorizontal,
   Sparkles,
@@ -20,6 +23,9 @@ import type {
   CorridorPreset,
   CuratedPoi,
   Lang,
+  LiveAmapShop,
+  LiveRouteBriefResponse,
+  LiveWeatherData,
   RouteComparisonResult,
   RouteWeights,
   WalkMode,
@@ -48,6 +54,11 @@ export interface ControlDrawerProps {
   aiLoading: boolean;
   aiResponse: AiIntentResponse | null;
   liveLlmConfigured: boolean;
+  liveWeather?: LiveWeatherData | null;
+  liveShops?: ReadonlyArray<LiveAmapShop>;
+  liveShopsLoading?: boolean;
+  routeBrief?: LiveRouteBriefResponse | null;
+  routeBriefLoading?: boolean;
   promptInputRef?: React.RefObject<HTMLInputElement>;
   onToggleCollapsed: () => void;
   onChangeMode: (mode: WalkMode) => void;
@@ -57,6 +68,9 @@ export interface ControlDrawerProps {
   onChangeWeights: (next: RouteWeights) => void;
   onResetWeights: () => void;
   onSelectPoi: (poi: CuratedPoi) => void;
+  onGenerateRouteBrief?: () => void;
+  onFocusLiveShop?: (shop: LiveAmapShop) => void;
+  onSetLiveShopAsDest?: (shop: LiveAmapShop) => void;
 }
 
 /**
@@ -147,6 +161,11 @@ export const ControlDrawer = React.memo(function ControlDrawer({
   aiLoading,
   aiResponse,
   liveLlmConfigured,
+  liveWeather = null,
+  liveShops = [],
+  liveShopsLoading = false,
+  routeBrief = null,
+  routeBriefLoading = false,
   promptInputRef,
   onToggleCollapsed,
   onChangeMode,
@@ -156,10 +175,14 @@ export const ControlDrawer = React.memo(function ControlDrawer({
   onChangeWeights,
   onResetWeights,
   onSelectPoi,
+  onGenerateRouteBrief,
+  onFocusLiveShop,
+  onSetLiveShopAsDest,
 }: ControlDrawerProps) {
   const [promptText, setPromptText] = useState('');
   const [weightsOpen, setWeightsOpen] = useState(false);
   const [expandedPoiId, setExpandedPoiId] = useState<string | null>(null);
+  const [storyTab, setStoryTab] = useState<'heritage' | 'shops'>('heritage');
 
   const isSunlit = mode === 'sunlit';
 
@@ -672,22 +695,158 @@ export const ControlDrawer = React.memo(function ControlDrawer({
                 <div className="narrative-box" data-testid="route-narrative">
                   {lang === 'zh' ? comparison.narrativeZh : comparison.narrativeEn}
                 </div>
+
+                {onGenerateRouteBrief ? (
+                  <div className="live-brief-wrap">
+                    <button
+                      type="button"
+                      className="live-brief-btn tactile-btn"
+                      onClick={onGenerateRouteBrief}
+                      disabled={routeBriefLoading}
+                      data-testid="generate-live-guide"
+                    >
+                      {routeBriefLoading ? (
+                        <Loader2 size={12} className="spin" />
+                      ) : (
+                        <Sparkles size={12} strokeWidth={2} />
+                      )}
+                      <span>
+                        {lang === 'zh'
+                          ? routeBrief
+                            ? '重新生成 AI 实时双语导览'
+                            : 'AI 生成沿途实时双语导览'
+                          : routeBrief
+                            ? 'Refresh Live AI Walk Guide'
+                            : 'Generate Live Bilingual Guide'}
+                      </span>
+                      {liveWeather?.live ? (
+                        <span className="live-brief-meta">
+                          {liveWeather.tempC}°C · {liveWeather.conditionZh}
+                        </span>
+                      ) : null}
+                    </button>
+
+                    {routeBrief ? (
+                      <div className="live-brief-card" data-testid="live-brief-card">
+                        <div className="live-brief-head">
+                          <span>{lang === 'zh' ? '沿途实况双语导览' : 'Curated Live Walk Brief'}</span>
+                          <span className="tabular-nums">
+                            {routeBrief.modelName || routeBrief.engine} · {routeBrief.latencyMs}ms
+                          </span>
+                        </div>
+                        <p className="live-brief-zh">
+                          {lang === 'zh' ? routeBrief.guideZh : routeBrief.guideEn}
+                        </p>
+                        <p className="live-brief-en">
+                          {lang === 'zh' ? routeBrief.guideEn : routeBrief.guideZh}
+                        </p>
+                      </div>
+                    ) : null}
+                  </div>
+                ) : null}
               </>
             ) : null}
           </div>
 
-          {/* 5. Route-Bound Bilingual Micro-Story Cards */}
+          {/* 5. Route-Bound Bilingual Micro-Story Cards & Live AMap Independent Shops */}
           <div className="drawer-section" data-testid="story-cards-section">
             <div className="stories-header">
-              <span className="stories-heading">
-                {lang === 'zh' ? '沿途小巷双语微彩蛋' : 'Hidden Gems Along This Lane'}
-              </span>
-              <span className="stories-count tabular-nums">
-                {comparison ? comparison.matchedPois.length : 0}
-              </span>
+              <div className="stories-tabs" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={storyTab === 'heritage'}
+                  className={`stories-tab-btn ${storyTab === 'heritage' ? 'is-active' : ''}`}
+                  onClick={() => setStoryTab('heritage')}
+                  data-testid="tab-heritage-stories"
+                >
+                  <span>{lang === 'zh' ? '百年微故事' : 'Heritage Gems'}</span>
+                  <span className="stories-count tabular-nums">
+                    {comparison ? comparison.matchedPois.length : 0}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={storyTab === 'shops'}
+                  className={`stories-tab-btn ${storyTab === 'shops' ? 'is-active' : ''}`}
+                  onClick={() => setStoryTab('shops')}
+                  data-testid="tab-live-shops"
+                >
+                  <Coffee size={11.5} strokeWidth={2} />
+                  <span>{lang === 'zh' ? '实况小店' : 'Live Shops'}</span>
+                  <span className="stories-count tabular-nums">{liveShops.length}</span>
+                </button>
+              </div>
             </div>
 
-            {comparison && comparison.matchedPois.length > 0 ? (
+            {storyTab === 'shops' ? (
+              <div className="stories-list" data-testid="live-shops-list">
+                {liveShopsLoading && liveShops.length === 0 ? (
+                  <div className="stories-empty">
+                    {lang === 'zh'
+                      ? '正在通过高德 v5 检索沿线独立咖啡与书店…'
+                      : 'Fetching live open cafes & bookshops via AMap v5…'}
+                  </div>
+                ) : liveShops.length > 0 ? (
+                  <>
+                    <div className="shops-source-note">
+                      {lang === 'zh'
+                        ? '高德实时在营检索（已自动 GCJ-02→WGS84 对齐，独立小店优先）'
+                        : 'Live AMap v5 open-shop feed (GCJ-02→WGS84 aligned, indie spots first)'}
+                    </div>
+                    {liveShops.map((shop) => (
+                      <article key={shop.id} className="story-item shop-card" data-testid={`live-shop-${shop.id}`}>
+                        <div className="shop-card-top">
+                          <button
+                            type="button"
+                            className="shop-focus-btn"
+                            onClick={() => onFocusLiveShop?.(shop)}
+                          >
+                            <div className="shop-title-row">
+                              <span className="story-title">{shop.name}</span>
+                              {shop.isIndependent ? (
+                                <span className="shop-indie-tag">
+                                  {lang === 'zh' ? '独立小店' : 'Indie'}
+                                </span>
+                              ) : null}
+                            </div>
+                            <div className="shop-meta-row tabular-nums">
+                              {shop.opentimeToday ? (
+                                <span className="shop-meta-item">
+                                  <Clock size={10.5} />
+                                  {shop.opentimeToday}
+                                </span>
+                              ) : null}
+                              {shop.rating ? <span>★ {shop.rating}</span> : null}
+                              {shop.cost ? <span>¥{shop.cost}</span> : null}
+                              <span>{shop.distanceM}m</span>
+                            </div>
+                            <div className="shop-addr">{shop.address}</div>
+                          </button>
+                          <button
+                            type="button"
+                            className="shop-route-btn tactile-btn"
+                            onClick={() => onSetLiveShopAsDest?.(shop)}
+                            data-testid="set-shop-dest-btn"
+                            title={lang === 'zh' ? '设为穿巷终点 B' : 'Route to this shop'}
+                          >
+                            <MapPin size={11.5} />
+                            <span>{lang === 'zh' ? '去这里' : 'Go'}</span>
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </>
+                ) : (
+                  <div className="stories-empty">
+                    {lang === 'zh'
+                      ? '离线模式或未配置高德 Key，可切回「百年微故事」离线探索。'
+                      : 'Offline mode or AMap key not configured. Switch back to Heritage Gems.'}
+                  </div>
+                )}
+              </div>
+            ) : comparison && comparison.matchedPois.length > 0 ? (
               <div className="stories-list">
                 {comparison.matchedPois.map((poi) => {
                   const isOpen = expandedPoiId === poi.id;
